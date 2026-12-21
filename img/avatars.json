@@ -1,0 +1,110 @@
+[
+ {
+  "id": "diviak",
+  "sk": "Diviak",
+  "en": "Wild boar",
+  "bg": "#E22B3C"
+ },
+ {
+  "id": "sova",
+  "sk": "Sova",
+  "en": "Owl",
+  "bg": "#2D7BE8"
+ },
+ {
+  "id": "hus",
+  "sk": "Hus",
+  "en": "Goose",
+  "bg": "#19A35B"
+ },
+ {
+  "id": "macka",
+  "sk": "Mačka",
+  "en": "Cat",
+  "bg": "#FF8A1F"
+ },
+ {
+  "id": "medved",
+  "sk": "Medveď",
+  "en": "Bear",
+  "bg": "#B04BE0"
+ },
+ {
+  "id": "rys",
+  "sk": "Rys",
+  "en": "Lynx",
+  "bg": "#E9B800"
+ },
+ {
+  "id": "liska",
+  "sk": "Líška",
+  "en": "Fox",
+  "bg": "#F2552C"
+ },
+ {
+  "id": "kapor",
+  "sk": "Kapor",
+  "en": "Carp",
+  "bg": "#12A5A0"
+ },
+ {
+  "id": "jez",
+  "sk": "Jež",
+  "en": "Hedgehog",
+  "bg": "#8A6BE8"
+ },
+ {
+  "id": "jelen",
+  "sk": "Jeleň",
+  "en": "Deer",
+  "bg": "#C98A2B"
+ },
+ {
+  "id": "zaba",
+  "sk": "Žaba",
+  "en": "Frog",
+  "bg": "#3FB43A"
+ },
+ {
+  "id": "kohut",
+  "sk": "Kohút",
+  "en": "Rooster",
+  "bg": "#FF4F7B"
+ },
+ {
+  "id": "vlk",
+  "sk": "Vlk",
+  "en": "Wolf",
+  "bg": "#5C79B8"
+ },
+ {
+  "id": "krtko",
+  "sk": "Krtko",
+  "en": "Mole",
+  "bg": "#D9A514"
+ },
+ {
+  "id": "kamzik",
+  "sk": "Kamzík",
+  "en": "Chamois",
+  "bg": "#2FB5E0"
+ },
+ {
+  "id": "svist",
+  "sk": "Svišť",
+  "en": "Marmot",
+  "bg": "#C4703A"
+ },
+ {
+  "id": "baran",
+  "sk": "Baran",
+  "en": "Ram",
+  "bg": "#9AA5C4"
+ },
+ {
+  "id": "somar",
+  "sk": "Somár",
+  "en": "Donkey",
+  "bg": "#E85FC0"
+ }
+]

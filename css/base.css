@@ -1,0 +1,26 @@
+:root{--ink:#000;--night:#120B2E;--deep:#1C1246;--mid:#241858;--line:#6A55C4;--soft:#B9A8FF;--red:#E22B3C;--blue:#2D7BE8;--green:#19A35B;--gold:#FFE600;--orange:#FF8A1F;--px:'Jersey 10','Courier New',monospace}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:var(--px);font-weight:400;color:#fff;background:var(--night);overflow:hidden;font-synthesis:none}
+h1,h2,h3,b{font-weight:400}
+button,input{font:inherit;color:inherit;border:0;background:none;border-radius:0}
+button{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:3px}
+img{display:block}[hidden]{display:none!important}
+/* veľké žlté nápisy a biely text s čiernym obrysom, všetko v em, aby sedelo v každej veľkosti */
+.T{color:var(--gold);line-height:.86;text-transform:uppercase;text-shadow:.034em 0 #000,-.034em 0 #000,0 .034em #000,0 -.034em #000,.034em .034em #000,-.034em -.034em #000,.034em -.034em #000,-.034em .034em #000,0 .07em #E8451C,.034em .1em #000,-.034em .1em #000,0 .1em #000}
+.o{text-shadow:.07em 0 #000,-.07em 0 #000,0 .07em #000,0 -.07em #000,.07em .07em #000,-.07em -.07em #000,.07em -.07em #000,-.07em .07em #000,0 .15em #000,.07em .15em #000,-.07em .15em #000}
+.stripes{background:repeating-linear-gradient(135deg,var(--deep) 0 40px,var(--mid) 40px 80px)}
+.timer{--p:1;height:34px;border:5px solid #fff;outline:5px solid #000;background:#C4122F}.timer i{display:block;height:100%;width:calc(var(--p)*100%);background:var(--gold)}
+.p2{filter:hue-rotate(130deg)}.p3{filter:hue-rotate(235deg)}.p4{filter:grayscale(1) brightness(1.15)}
+@keyframes blink{50%{opacity:0}}@keyframes bob{50%{transform:translateY(-3.5%)}}
+@keyframes slam{0%{transform:scale(2.4);opacity:0}55%{transform:scale(.92);opacity:1}100%{transform:none}}
+@keyframes popin{0%{transform:scale(0)}65%{transform:scale(1.22)}100%{transform:none}}
+/* nastavenia, spoločné pre TV aj mobil */
+.opts{display:grid;gap:.6em}
+.opt{display:grid;grid-template-columns:minmax(8em,.8fr) 2fr;gap:.35em 1em;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:.35em}
+.seg button{padding:.2em .6em .3em;background:var(--mid);border:3px solid #000;outline:2px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--gold);color:#000;outline-color:var(--gold)}
+@media (hover:hover) and (pointer:fine){.seg button:hover:not([aria-pressed=true]){background:var(--line)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

@@ -1,0 +1,40 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Game, drinkers, buildDeck, T, DEFAULTS, WATER_EVERY, MYSTERY } from '../js/game.js';
+const people = Array.from({ length: 500 }, (_, i) => ({ id: 'p' + i, name: 'P' + i, g: i % 10 < 7 ? 'F' : 'M', r: i % 3 ? 'world' : 'sk', top: i % 5 === 0 }));
+const mk = (n = 4, o = {}) => { let t = 1e6; const g = new Game({ people, code: 'AAAAA', now: () => t, rnd: Math.random, ...o }); g.adv = ms => { const end = t + ms; while (t < end) { t = Math.min(end, t + 100); g.tick(); } }; for (let i = 0; i < n; i++) g.handle('user' + i, { t: 'join', name: 'Hráč' + i, av: 'medved' }); return g; };
+const alive = g => { for (const p of g.list) p.seen = g.now(); };
+const round = (g, votes) => { alive(g); g.next(); g.s.cur.mystery = false; g.s.cur.rule = 'high'; g.adv(T.look + 100); assert.equal(g.s.ph, 'vote'); votes.forEach((v, i) => v != null && g.handle('user' + i, { t: 'vote', r: g.s.r, v })); };
+
+test('najvyššie číslo pije, remíza pijú obaja', () => { assert.deepEqual(drinkers('high', { a: 3, b: 9, c: 9 }), ['b', 'c']); assert.deepEqual(drinkers('low', { a: 0, b: 9 }), ['a']); });
+test('tajné pravidlá', () => { const v = { a: 1, b: 5, c: 5, d: 10 }; assert.deepEqual(drinkers('far', v), ['d']); assert.deepEqual(drinkers('near', v), ['b', 'c']); assert.deepEqual(drinkers('twins', v), ['b', 'c']); assert.deepEqual(drinkers('even', v), ['d']); assert.deepEqual(drinkers('odd', v), ['a', 'b', 'c']); assert.deepEqual(drinkers('twins', { a: 1, b: 2 }), []); });
+test('celé kolo: skoré ukončenie, výsledok, štatistika', () => {
+  const g = mk(4); round(g, [2, 7, 9, 4]); g.adv(T.allIn + 200); assert.equal(g.s.ph, 'gavel'); g.adv(T.gavel + 100); assert.equal(g.s.ph, 'result');
+  assert.deepEqual(g.s.cur.drink, ['user2']); assert.equal(g.s.players.user2.drinks, 1); assert.equal(g.s.cur.avg, 5.5); assert.equal(g.stats().generous[0].id, 'user2');
+});
+test('kto nehlasoval, pije tiež; offline a pauza nie', () => {
+  const g = mk(4); round(g, [5, 6, null, null]); g.handle('user3', { t: 'away', on: true }); alive(g); g.adv(DEFAULTS.time * 1000 + T.gavel + 300);
+  assert.equal(g.s.ph, 'result'); assert.deepEqual(g.s.cur.drink.sort(), ['user1', 'user2']);
+});
+test('nikto nehlasoval: nespadne', () => { const g = mk(3); round(g, []); alive(g); g.adv(19000); assert.equal(g.s.ph, 'result'); assert.equal(g.s.cur.avg, null); g.stats(); g.pub(); assert.equal(g.s.hist.length, 0); });
+test('zhoda: pijú všetci', () => { const g = mk(3); round(g, [6, 6, 6]); g.adv(5000); assert.equal(g.s.cur.drink.length, 3); assert.ok(g.s.cur.same); });
+test('hlas sa dá zmeniť do kladivka, zlé hlasy sa ignorujú', () => {
+  const g = mk(2); round(g, [3]); g.handle('user0', { t: 'vote', r: g.s.r, v: 8 }); for (const v of [11, -1, 2.5, '9', null, NaN]) g.handle('user1', { t: 'vote', r: g.s.r, v }); g.handle('user1', { t: 'vote', r: g.s.r - 1, v: 9 });
+  assert.deepEqual(g.s.cur.votes, { user0: 8 }); g.next(); g.adv(T.lateVote - 200); g.handle('user1', { t: 'vote', r: g.s.r, v: 4 }); assert.equal(g.s.cur.votes.user1, 4); g.adv(400); g.handle('user1', { t: 'vote', r: g.s.r, v: 10 }); assert.equal(g.s.cur.votes.user1, 4);
+});
+test('len ten s kladivkom ovláda hru; odovzdanie a odchod', () => {
+  const g = mk(3); g.handle('user1', { t: 'next' }); assert.equal(g.s.ph, 'lobby'); g.handle('user0', { t: 'boss', to: 'user1' }); g.handle('user1', { t: 'next' }); assert.equal(g.s.ph, 'look'); g.handle('user1', { t: 'leave' }); assert.notEqual(g.s.boss, 'user1'); assert.ok(g.s.boss);
+});
+test('dvojklik na Ďalej nepreskočí kolo', () => { const g = mk(2); round(g, [1, 2]); g.adv(5000); const m = { t: 'next', r: g.s.r, ph: 'result' }; g.handle('user0', m); const r = g.s.r; g.handle('user0', m); assert.equal(g.s.r, r); assert.equal(g.s.ph, 'look'); });
+test('balíček: 70/30, bez opakovania, filtre', () => {
+  const d = buildDeck(people, new Set(), DEFAULTS); assert.equal(new Set(d).size, 500); const g = id => people[+id.slice(1)].g; assert.equal(d.slice(0, 100).filter(i => g(i) === 'F').length, 70);
+  assert.ok(buildDeck(people, new Set(), { ...DEFAULTS, who: 'M', where: 'home' }).every(i => people[+i.slice(1)].g === 'M' && people[+i.slice(1)].r === 'sk'));
+});
+test('600 kôl: ľudia sa minú a balíček sa zamieša znova, voda a tajné kolá chodia', () => {
+  const g = mk(3); let water = 0, myst = 0; g.next(); const first = [];
+  for (let i = 0; i < 600; i++) { alive(g); if (g.s.ph === 'water') { water++; g.next(); } assert.equal(g.s.ph, 'look'); if (i < 500) first.push(g.s.cur.id); if (g.s.cur.mystery) { myst++; assert.ok(MYSTERY.includes(g.s.cur.rule)); } g.next(); for (let k = 0; k < 3; k++) g.handle('user' + k, { t: 'vote', r: g.s.r, v: (i * 7 + k * 3) % 11 }); g.next(); g.s.ph = 'gavel'; g.result(); g.next(); }
+  assert.equal(new Set(first).size, 500); assert.ok(water >= Math.floor(600 / WATER_EVERY) - 1); assert.ok(myst > 60 && myst < 260); assert.ok(JSON.stringify(g.pub()).length < 6000);
+});
+test('obnovenie TV uprostred hlasovania', () => { const g = mk(3); round(g, [1, 2]); const saved = JSON.parse(JSON.stringify(g.s)); const h = new Game({ people, saved, now: () => 2e6 }); assert.equal(h.s.ph, 'look'); assert.equal(h.list.length, 3); assert.equal(h.s.cur.id, saved.cur.id); });
+test('polnoc preruší hru a potom ju vráti', () => { const g = mk(2, { midnightAt: 1e6 + 70000 }); round(g, [1]); alive(g); g.adv(12000); assert.equal(g.s.ph, 'midnight'); g.next(); assert.equal(g.s.ph, 'midnight'); g.adv(65000); alive(g); g.next(); assert.ok(['look', 'result'].includes(g.s.ph)); g.adv(60000); assert.notEqual(g.s.ph, 'midnight'); });
+test('škodlivé správy', () => { const g = mk(2); for (const m of [null, 5, {}, { t: 'join' }, { t: 'set', k: '__proto__', v: 1 }, { t: 'set', k: 'time', v: 1 }, { t: 'boss', to: 'nikto' }, { t: 'vote' }]) { g.handle('user0', m); g.handle('__proto__', m); g.handle('x', m); } assert.equal(g.list.length, 2); g.handle('user9', { t: 'join', name: '<img src=x onerror=1>', av: '../..' }); assert.ok(!/[<>]/.test(g.s.players.user9.name)); assert.equal(g.s.players.user9.av, ''); });
+test('rovnaké mená dostanú číslo, max 30 hráčov', () => { const g = mk(0); for (let i = 0; i < 40; i++) g.handle('abcd' + i, { t: 'join', name: 'Mišo', av: 'jez' }); assert.equal(g.list.length, 30); assert.equal(new Set(g.list.map(p => p.name)).size, 30); });

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kto dá viac?</title>
+<meta name="description" content="Silvestrovská hra na telku a mobily. Kto dá viac bodov, pije.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Kto dá viac?"><meta property="og:image" content="https://jurkodurove-svg.github.io/kto-da-viac/img/og.jpg">
+<link rel="icon" href="img/icon-180.png"><link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/jersey-latin.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/jersey-latin-ext.woff2">
+<link rel="stylesheet" href="css/fonts.css"><link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/tv.css">
+<script>if(!/[?&]tv/.test(location.search)&&matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<600)location.replace('play.html'+location.hash)</script>
+</head>
+<body>
+<main id="stage" data-scr="lobby">
+  <div class="bg stripes"></div>
+  <section class="scr lobby"><h1 class="T title">Kto dá viac?</h1><div class="hero"></div>
+    <div class="sel"><div class="grid"></div><div class="status o"></div></div>
+    <div class="join"><div class="qr"></div><div class="t"></div><div class="or"></div><div class="code T"></div></div>
+    <ul class="how"></ul></section>
+  <section class="scr rnd">
+    <div class="photo"><img class="im" alt=""><div class="avg" hidden></div></div><div class="cap"><span class="nm o"></span><small class="desc"></small></div>
+    <div class="side">
+      <div class="hud"><div class="no o"></div><div class="late"><div><span class="jl"></span><span class="code"></span></div><div class="qr"></div></div><div class="bars"></div></div>
+      <div class="talk"><img class="sack" src="img/i/vrece.webp" alt="" hidden><div class="t1 T" aria-live="polite"></div><div class="tim"></div><div class="t2 o"></div><div class="secs o"></div></div>
+      <div class="solo"></div><div class="team"></div>
+    </div>
+    <div class="tick"><span class="l"></span><span class="r"></span></div>
+  </section>
+  <section class="scr water"><div class="w1"><div class="T"></div><p class="o"></p></div><img class="fish" src="img/f/kapor-d.webp" alt=""><img class="glass" src="img/i/voda.webp" alt=""></section>
+  <section class="scr midnight"><div class="lbl o"></div><div class="cnt T"></div><div class="party"></div></section>
+  <section class="scr final"><h1 class="T"></h1><div class="table"></div><div class="aws"></div><div class="stars"></div></section>
+  <div class="flash"></div><canvas id="confetti"></canvas>
+  <div class="clock" hidden></div><div class="net o" hidden></div>
+  <div class="ctl"><button data-a="snd"></button><button data-a="set"></button><button data-a="fs"></button></div>
+  <div class="panel" hidden></div>
+</main>
+<script type="module" src="js/tv.js"></script>
+</body>
+</html>

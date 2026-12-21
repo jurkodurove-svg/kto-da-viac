@@ -1,0 +1,19 @@
+# tajné údaje
+.env*
+!.env.example
+.envrc
+*.pem
+*.key
+*.cert
+secrets/
+credentials/
+# závislosti a výstupy
+node_modules/
+__pycache__/
+.venv/
+dist/
+build/
+# systém a pracovné veci
+.DS_Store
+.claude/
+design-options/

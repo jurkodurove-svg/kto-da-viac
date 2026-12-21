@@ -1,0 +1,36 @@
+# Kto dá viac?
+
+Silvestrovská hra na telku a mobily. Na telke sa ukáže známa tvár, každý jej na mobile dá 0 až 10 a **kto dal najviac, pije**.
+
+## Ako sa hrá
+
+1. Na počítači pripojenom k telke otvor hlavnú stránku a klikni na ňu, tým sa zapne zvuk. Tlačidlo vľavo zapne celú obrazovku.
+2. Hostia naskenujú QR kód, napíšu meno a vyberú si bojovníka.
+3. Prvý prihlásený má joystick: spúšťa kolá, mení nastavenia a môže joystick odovzdať. Pomôže aj medzerník na počítači.
+
+Na telke: `medzerník` ďalej, `S` nastavenia, `Esc` zavrie nastavenia. V úvode sa hráč vyhodí dvojitým ťuknutím na jeho meno. Nechaj stránku na telke otvorenú a viditeľnú.
+
+## Pred párty
+
+- Vyskúšaj hru na wifi, na ktorej sa bude hrať. Telka aj mobily potrebujú internet.
+- Polnočné odpočítavanie si pozrieš cez `index.html?tv&nova&polnoc=70`.
+
+## Ako to funguje
+
+Čistá statická stránka bez servera, bez účtov a bez kľúčov. Mobily a telka si posielajú zašifrované správy cez tri verejné MQTT servery naraz, takže výpadok jedného nevadí. Mená hráčov a hlasy zostávajú v prehliadači telky.
+
+| Priečinok | Čo v ňom je |
+|---|---|
+| `js/game.js` | pravidlá hry |
+| `js/net.js` | spojenie telky a mobilov |
+| `js/tv.js`, `js/play.js` | obrazovka telky a mobilu |
+| `data/`, `photos/` | databáza osobností a ich fotky |
+| `test/` | skúšky |
+
+Spustenie u seba: `python3 -m http.server 4599` a otvor `http://localhost:4599`.
+
+Skúšky: `node --test test/game.test.mjs` a `node test/net.test.mjs`.
+
+## Licencie
+
+Fotky sú z Wikimedia Commons, autori a licencie sú na stránke `credits.html`. Písmo Jersey 10 má licenciu SIL OFL. Knižnica MQTT.js má licenciu MIT.

@@ -38,3 +38,10 @@ test('obnovenie TV uprostred hlasovania', () => { const g = mk(3); round(g, [1, 
 test('polnoc preruší hru a potom ju vráti', () => { const g = mk(2, { midnightAt: 1e6 + 70000 }); round(g, [1]); alive(g); g.adv(12000); assert.equal(g.s.ph, 'midnight'); g.next(); assert.equal(g.s.ph, 'midnight'); g.adv(65000); alive(g); g.next(); assert.ok(['look', 'result'].includes(g.s.ph)); g.adv(60000); assert.notEqual(g.s.ph, 'midnight'); });
 test('škodlivé správy', () => { const g = mk(2); for (const m of [null, 5, {}, { t: 'join' }, { t: 'set', k: '__proto__', v: 1 }, { t: 'set', k: 'time', v: 1 }, { t: 'boss', to: 'nikto' }, { t: 'vote' }]) { g.handle('user0', m); g.handle('__proto__', m); g.handle('x', m); } assert.equal(g.list.length, 2); g.handle('user9', { t: 'join', name: '<img src=x onerror=1>', av: '../..' }); assert.ok(!/[<>]/.test(g.s.players.user9.name)); assert.equal(g.s.players.user9.av, ''); });
 test('rovnaké mená dostanú číslo, max 30 hráčov', () => { const g = mk(0); for (let i = 0; i < 40; i++) g.handle('abcd' + i, { t: 'join', name: 'Mišo', av: 'jez' }); assert.equal(g.list.length, 30); assert.equal(new Set(g.list.map(p => p.name)).size, 30); });
+test('uložená hra prežije, keď z databázy zmizne práve ukázaný človek', () => {
+  for (const mid of [false, true]) {
+    const g = mk(3); round(g, [2, 7, 9]); g.adv(T.allIn + T.gavel + 400); assert.equal(g.s.ph, 'result'); const gone = g.s.cur.id, saved = JSON.parse(JSON.stringify(g.s)); if (mid) { saved.ph = 'midnight'; saved.back = 'result'; }
+    const h = new Game({ people: people.filter(p => p.id !== gone), saved, now: () => 2e6 });
+    assert.ok(h.stats().stars.every(x => h.byId.has(x.id)), 'obľúbenci bez zmiznutého'); if (mid) h.leaveMidnight(); assert.equal(h.s.ph, 'lobby'); assert.equal(h.stats().generous.length, 3); h.pub(); h.next(); assert.equal(h.s.ph, 'look'); assert.ok(h.byId.has(h.s.cur.id));
+  }
+});

@@ -49,6 +49,8 @@ export class Game {
     this.s = saved && saved.code ? saved : { code, ph: 'lobby', r: 0, players: {}, boss: null, set: { ...DEFAULTS }, deck: [], cur: null, hist: [], until: 0, sinceMystery: 0, sinceWater: 0, back: null, didMidnight: false };
     this.s.set = { ...DEFAULTS, ...this.s.set };
     this.s.deck = this.s.deck.filter(id => this.byId.has(id));
+    // Databáza sa mohla medzitým zmeniť: na človeka, ktorý v nej už nie je, sa nič nesmie odvolávať.
+    if (this.s.cur && !this.byId.has(this.s.cur.id)) { this.s.cur = null; if (this.s.ph === 'result') this.go('lobby'); if (this.s.back) this.s.back = 'lobby'; }
     // Obnovenie TV uprostred kola: kolo sa zopakuje, nikto nepríde o hlas potichu.
     if (saved) { for (const p of Object.values(this.s.players)) p.seen = this.now(); if (['look', 'vote', 'gavel'].includes(this.s.ph)) { if (this.s.cur && this.byId.has(this.s.cur.id)) this.look(); else this.s.ph = 'lobby'; } }
   }
@@ -166,7 +168,7 @@ export class Game {
       if (d.length >= 3) pairs.push({ a: pl[a].id, b: pl[b].id, match: Math.round(100 - mean(d) * 10) });
     }
     pairs.sort((x, y) => y.match - x.match);
-    const stars = s.hist.filter(h => Object.keys(h.v).length > 1).sort((a, b) => b.avg - a.avg).map(h => ({ id: h.id, avg: h.avg }));
+    const stars = s.hist.filter(h => this.byId.has(h.id) && Object.keys(h.v).length > 1).sort((a, b) => b.avg - a.avg).map(h => ({ id: h.id, avg: h.avg }));
     return { generous, thirsty: [...generous].sort((a, b) => b.drinks - a.drinks), twins: pairs[0] || null, foes: pairs.length > 1 ? pairs[pairs.length - 1] : null,
       rebel: Object.entries(rebel).filter(([i, d]) => d.length >= 3 && s.players[i]).map(([id, d]) => ({ id, d: mean(d) })).sort((a, b) => b.d - a.d)[0] || null, stars };
   }

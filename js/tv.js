@@ -15,6 +15,8 @@ function size() { const s = Math.min(innerWidth / 1600, innerHeight / 1000); con
 const owner = await new Promise(r => { if (!navigator.locks) return r(true); navigator.locks.request('kdv-tv', { ifAvailable: true }, l => { r(!!l); return l ? new Promise(() => { }) : null; }).catch(() => r(true)); });
 const [people] = await Promise.all([fetch('data/people.json').then(r => r.json()), loadAvatars(), document.fonts.load('80px "Jersey 10"', 'Kľť')]);
 const old = owner && !Q.has('nova') ? store.get('kdv-game') : null, saved = old && Date.now() - old.at < 14 * 36e5 ? old.s : null;
+// ?nova platí iba raz, aby obnovenie stránky uprostred párty nezahodilo hru.
+if (Q.has('nova')) { const u = new URL(location.href); u.searchParams.delete('nova'); history.replaceState(null, '', u); }
 const d = new Date(); let midnightAt = d.getMonth() === 11 && d.getDate() === 31 ? new Date(d.getFullYear() + 1, 0, 1).getTime() : null;
 if (Q.has('polnoc')) midnightAt = Date.now() + (+Q.get('polnoc') || 70) * 1000; // skúška: ?polnoc=70
 const game = new Game({ people, code: makeCode(), saved, seen: store.get('kdv-seen') || [], midnightAt });

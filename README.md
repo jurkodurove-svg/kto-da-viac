@@ -10,7 +10,7 @@ Silvestrovská hra na telku a mobily. Na telke sa ukáže známa tvár, každý 
 4. Raz za 20 kôl môže každý dať **superlike 11**. Kto ho dá, ten skoro určite pije.
 5. Každé 8. kolo je **hádacie**: jeden hráč hodnotí naostro a ostatní hádajú, koľko dal. Pije, kto je od jeho čísla najďalej. Ak všetci trafia, pije on. Treba aspoň 3 hráčov.
 6. Tvár, o ktorej nechcete hlasovať, preskočí ten s joystickom (tlačidlo na mobile) alebo kláves `X` na telke.
-7. Na konci hry sa na telke striedajú výsledky a karty **Kto má aký typ**: ženy alebo muži, naši alebo svetoví, herečky, speváčky či športovkyne, koho mal kto najradšej a koho najmenej. Každý vidí svoj typ aj na mobile.
+7. Na konci hry sa na telke striedajú výsledky a karty **Kto má aký typ**: ženy alebo muži, naši alebo svetoví, herečky, speváčky či športovkyne, koho mal kto najradšej a koho najmenej, či ide po mladých alebo zrelých, a štítky ako Fandí Čechom, Ide po hviezdach, Všetko alebo nič, Svojský vkus, superlike a najväčší úlet oproti ostatným. Každý vidí svoj typ aj na mobile.
 
 Každá osoba má až 4 fotky z rôznych rokov, na telke sa striedajú každé 4 sekundy. Telka si pamätá, koho už ukázala, a neopakuje ho, kým sa neminú všetci.
 

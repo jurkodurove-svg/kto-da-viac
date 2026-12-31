@@ -1,9 +1,9 @@
-import { Game, T, flipStep } from './game.js?v=20261231i';
-import { createHost, makeCode } from './net.js?v=20261231i';
-import { STR, num } from './i18n.js?v=20261231i';
-import * as sfx from './sfx.js?v=20261231i';
-import { $, $$, h, loadAvatars, AV, av, avImg, fImg, ico, timer, fit, settings, confetti, keepAwake } from './ui.js?v=20261231i';
-import qrcode from '../vendor/qrcode.mjs?v=20261231i';
+import { Game, T, flipStep } from './game.js?v=20261231j';
+import { createHost, makeCode } from './net.js?v=20261231j';
+import { STR, num } from './i18n.js?v=20261231j';
+import * as sfx from './sfx.js?v=20261231j';
+import { $, $$, h, loadAvatars, AV, av, avImg, fImg, ico, timer, fit, settings, confetti, keepAwake } from './ui.js?v=20261231j';
+import qrcode from '../vendor/qrcode.mjs?v=20261231j';
 
 const Q = new URLSearchParams(location.search), stage = $('#stage'), wait = ms => new Promise(r => setTimeout(r, ms));
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
@@ -13,7 +13,7 @@ function size() { const s = Math.min(innerWidth / 1600, innerHeight / 1000); con
 
 // V jednom prehliadači beží hra len raz, druhá karta dostane vlastný kód.
 const owner = await new Promise(r => { if (!navigator.locks) return r(true); navigator.locks.request('kdv-tv', { ifAvailable: true }, l => { r(!!l); return l ? new Promise(() => { }) : null; }).catch(() => r(true)); });
-const [people] = await Promise.all([fetch('data/people.json?v=20261231i').then(r => r.json()), loadAvatars(), document.fonts.load('80px "Jersey 10"', 'Kľť')]);
+const [people] = await Promise.all([fetch('data/people.json?v=20261231j').then(r => r.json()), loadAvatars(), document.fonts.load('80px "Jersey 10"', 'Kľť')]);
 const old = owner && !Q.has('nova') ? store.get('kdv-game') : null, saved = old && Date.now() - old.at < 14 * 36e5 ? old.s : null;
 // ?nova platí iba raz, aby obnovenie stránky uprostred párty nezahodilo hru.
 if (Q.has('nova')) { const u = new URL(location.href); u.searchParams.delete('nova'); history.replaceState(null, '', u); }
@@ -138,18 +138,20 @@ function facts() {
   const st = game.stats(), l = L(), lang = s().set.lang, g = st.generous, F = [], star = st.stars[0]; if (star) F.push(l.fStar(game.byId.get(star.id).name, num(star.avg, lang))); if (st.thirsty[0]?.drinks) F.push(l.fThirsty(name(st.thirsty[0].id), st.thirsty[0].drinks)); if (st.twins) F.push(l.fTwins(name(st.twins.a), name(st.twins.b), st.twins.match)); if (g.length > 2) F.push(l.fCold(name(g[g.length - 1].id), num(g[g.length - 1].avg, lang)));
   $('.tick .l').textContent = F.length ? F[s().r % F.length] : ''; const by = s().players[s().boss]; $('.tick .r').textContent = by && !s().set.auto ? l.nextBy(by.name) : '';
 }
-// Na konci sa striedajú výsledky a karty s typom každého hráča (po 8 na stranu).
+// Na konci sa striedajú výsledky a karty s typom každého hráča (po 4 na stranu): vľavo čísla, vpravo výrazné vlastnosti.
 let finT = 0;
 function typeCards(ids, ty) {
-  const l = L(), lang = s().set.lang, sk = skins(), box = $('.typy'), nm = x => game.byId.get(x)?.name || ''; box.style.gridTemplateColumns = `repeat(${Math.min(4, ids.length)},minmax(0,1fr))`;
-  box.replaceChildren(...ids.map((id, i) => { const t = ty[id]; return h('div.ty1', { style: { '--c': av(s().players[id].av).bg, animationDelay: i * 0.1 + 's' } }, portrait(id, sk[id]), h('div.nn.o', name(id)), h('div.tt.o', l.typeOf(t)),
-    h('ul', t.F != null && t.M != null ? h('li', l.tSex(num(t.F, lang), num(t.M, lang))) : '', t.h != null && t.w != null ? h('li', l.tReg(num(t.h, lang), num(t.w, lang))) : '', h('li', l.tTop + ': ', h('b', nm(t.top) + ' ' + t.tv)), t.low ? h('li', l.tLow + ': ', h('b', nm(t.low) + ' ' + t.lv)) : '')); }));
-  $$('.ty1 .nn').forEach(e => fit(e, 52, 24)); $$('.ty1 .tt').forEach(e => fit(e, 42, 20)); $$('.ty1 li').forEach(e => fit(e, 36, 16));
+  const l = L(), lang = s().set.lang, sk = skins(), box = $('.typy'), n1 = x => num(x, lang); box.style.gridTemplateColumns = `repeat(${Math.min(2, ids.length)},minmax(0,1fr))`;
+  box.replaceChildren(...ids.map((id, i) => { const t = ty[id], ages = ['y', 'm', 'o'].filter(k => t.A?.[k] != null).map(k => `${l.ageL[k]}: ${n1(t.A[k])}`).join(' · ');
+    return h('div.ty1', { style: { '--c': av(s().players[id].av).bg, animationDelay: i * 0.1 + 's' } }, portrait(id, sk[id]), h('div.nn.o', name(id)), h('div.tt.o', l.typeOf(t)),
+      h('div.bd', h('ul', t.F != null && t.M != null ? h('li', l.tSex(n1(t.F), n1(t.M))) : '', t.h != null && t.w != null ? h('li', l.tReg(n1(t.h), n1(t.w))) : '', ages ? h('li', ages) : '', h('li', l.tTop + ': ', h('b', t.top + ' ' + t.tv)), t.low ? h('li', l.tLow + ': ', h('b', t.low + ' ' + t.lv)) : ''),
+        h('div.trs', ...(t.tr || []).map(x => h('span', l.trait(x))), t.odd ? h('p', l.tOdd(t.odd.id, t.odd.v, n1(t.odd.o))) : ''))); }));
+  $$('.ty1 .nn').forEach(e => fit(e, 48, 24)); $$('.ty1 .tt').forEach(e => fit(e, 40, 20)); $$('.ty1 li').forEach(e => fit(e, 30, 16)); $$('.trs span').forEach(e => fit(e, 28, 16)); $$('.trs p').forEach(e => fit(e, 24, 14, 56));
 }
 function final() {
   const st = game.stats(), l = L(), lang = s().set.lang, g = st.generous, sk = skins(), h1 = $('.final h1'); h1.textContent = l.final;
-  clearInterval(finT); const fin = $('.final'), ty = game.types(), ids = joined(Object.keys(ty).map(i => s().players[i])).map(p => p.id), pages = []; fin.classList.remove('ty');
-  for (let i = 0; i < ids.length; i += 8) pages.push(ids.slice(i, i + 8));
+  clearInterval(finT); const fin = $('.final'), ty = game.typesPub(), ids = joined(Object.keys(ty).map(i => s().players[i])).map(p => p.id), pages = []; fin.classList.remove('ty');
+  for (let i = 0; i < ids.length; i += 4) pages.push(ids.slice(i, i + 4));
   let k = 0; if (pages.length) finT = setInterval(() => { if (s().ph !== 'final') { clearInterval(finT); fin.classList.remove('ty'); return; } k = (k + 1) % (pages.length + 1); const L2 = L(); if (k) { fin.classList.add('ty'); h1.textContent = L2.typesTitle; typeCards(pages[k - 1], ty); } else { fin.classList.remove('ty'); h1.textContent = L2.final; } sfx.flip(0); }, 12000); sfx.fanfare(); boom(200, 0.5, 0.75); setTimeout(() => boom(120, 0.8, 0.8), 700);
   const rows = g.slice(0, 8), rh = Math.min(96, (H - 300 - 48 - 70) / Math.max(5, rows.length)), tb = $('.table'); tb.style.setProperty('--rh', rh + 'px'); const nd = id => s().players[id].drinks;
   tb.replaceChildren(h('div.tr.hd', h('span'), h('span'), ...l.cols.map(x => h('span', x))), ...rows.map((x, i) => h('div.tr.o', { style: { animationDelay: i * 0.12 + 's', '--c': av(s().players[x.id].av).bg } }, h('span.rk', i + 1 + '.'), portrait(x.id, sk[x.id]), h('span.nn', name(x.id)), h('span', num(x.avg, lang)), h('span.dr', String(nd(x.id)), ico('pohar')))));

@@ -193,22 +193,46 @@ export class Game {
     return { generous, thirsty: [...generous].sort((a, b) => b.drinks - a.drinks), twins: pairs[0] || null, foes: pairs.length > 1 ? pairs[pairs.length - 1] : null,
       rebel: Object.entries(rebel).filter(([i, d]) => d.length >= 3 && s.players[i]).map(([id, d]) => ({ id, d: mean(d) })).sort((a, b) => b.d - a.d)[0] || null, stars };
   }
-  // Aký typ má kto: priemery podľa pohlavia, odkiaľ sú a čím sú, koho mal najradšej a koho najmenej.
+  // Aký typ má kto: priemery podľa pohlavia, odkiaľ sú, čím sú a koľko majú rokov, obľúbenec, najmenej obľúbený,
+  // najviac 3 výrazné vlastnosti (Česi alebo Slováci, hviezdy, štýl hlasovania, superlike) a najväčší úlet oproti ostatným.
   types() {
-    const s = this.s, out = {}, r1 = x => x == null ? null : Math.round(x * 10) / 10;
+    const s = this.s, out = {}, r1 = x => x == null ? null : Math.round(x * 10) / 10, yr = new Date(this.now()).getFullYear();
+    const ageOf = p => !p.b ? null : yr - p.b < 35 ? 'y' : yr - p.b < 50 ? 'm' : 'o';
     for (const id of Object.keys(s.players)) {
-      const vs = s.hist.filter(h => id in h.v && this.byId.has(h.id)).map(h => ({ p: this.byId.get(h.id), v: h.v[id] }));
+      const hs = s.hist.filter(h => id in h.v && this.byId.has(h.id)), vs = hs.map(h => ({ p: this.byId.get(h.id), v: h.v[id] }));
       if (vs.length < 4) continue;
-      const grp = f => { const m = {}; for (const x of vs) (m[f(x.p)] ??= []).push(x.v); return Object.fromEntries(Object.entries(m).map(([k, a]) => [k, { a: mean(a), n: a.length }])); };
+      const grp = f => { const m = {}; for (const x of vs) { const k = f(x.p); if (k != null) (m[k] ??= []).push(x.v); } return Object.fromEntries(Object.entries(m).map(([k, a]) => [k, { a: mean(a), n: a.length }])); };
       const ok = o => Object.entries(o).filter(([, x]) => x.n >= 2).sort((a, b) => b[1].a - a[1].a || b[1].n - a[1].n);
-      const g = grp(p => p.g), r = grp(p => p.r === 'world' ? 'w' : 'h'), c = grp(p => catOf(p.sk)), gs = ok(g), rs = ok(r), cat = ok(c)[0]?.[0] || catOf(vs[0].p.sk);
+      const gap = o => { const e = ok(o); return e.length >= 2 ? [e[0][0], e[0][1].a - e[e.length - 1][1].a] : [null, 0]; };
+      const g = grp(p => p.g), r = grp(p => p.r === 'world' ? 'w' : 'h'), c = grp(p => catOf(p.sk)), ag = grp(ageOf), gs = ok(g), rs = ok(r), cat = ok(c)[0]?.[0] || catOf(vs[0].p.sk);
       let sex = gs.length === 2 && gs[0][1].a - gs[1][1].a >= 0.5 ? gs[0][0] : null;
       if (!sex) { const inC = vs.filter(x => catOf(x.p.sk) === cat), f = inC.filter(x => x.p.g === 'F').map(x => x.v), m = inC.filter(x => x.p.g === 'M').map(x => x.v); sex = f.length && m.length ? (mean(f) >= mean(m) ? 'F' : 'M') : m.length ? 'M' : 'F'; }
       const from = rs.length === 2 && rs[0][1].a - rs[1][1].a >= 1 ? rs[0][0] : null;
+      const [aBest, aGap] = gap(ag), age = aGap >= 1.2 ? aBest : null;
       const top = vs.reduce((a, b) => b.v >= a.v ? b : a), low = vs.reduce((a, b) => b.v < a.v ? b : a);
-      out[id] = { n: vs.length, cat, sex, from, F: r1(g.F?.a), M: r1(g.M?.a), h: r1(r.h?.a), w: r1(r.w?.a), top: top.p.id, tv: top.v, low: top.v > low.v ? low.p.id : null, lv: low.v };
+      // výrazné vlastnosti so silou, ukážu sa 3 najsilnejšie
+      const tr = [], add = (k, a, w) => tr.push([k, a, w]), vals = vs.map(x => x.v);
+      if (age === 'm') add('m', null, aGap);
+      const [czB, czG] = gap(grp(p => p.r === 'world' ? null : p.r)); if (czG >= 1.2) add(czB, null, czG);
+      const [stB, stG] = gap(grp(p => p.top ? 'star' : 'unk')); if (stG >= 1.2) add(stB, null, stG);
+      const sd = Math.sqrt(mean(vals.map(v => (v - mean(vals)) ** 2)));
+      if (vals.length >= 5 && sd >= 3.2) add('wild', null, 1 + sd - 3.2); else if (vals.length >= 5 && sd <= 1.2) add('flat', null, 2.2 - sd);
+      const tens = vals.filter(v => v >= 10).length, zeros = vals.filter(v => v === 0).length;
+      if (tens >= 3) add('tens', tens, tens / 3); if (zeros >= 2) add('zeros', zeros, zeros / 2);
+      const dif = hs.map(h => { const o = Object.entries(h.v).filter(([k]) => k !== id).map(x => x[1]); return o.length >= 2 ? { id: h.id, v: h.v[id], o: mean(o), d: Math.abs(h.v[id] - mean(o)), k: o.length } : null; }).filter(Boolean), dif3 = dif.filter(x => x.k >= 3);
+      if (dif3.length >= 6) { const md = mean(dif3.map(x => x.d)); if (md <= 1) add('crowd', null, 2 - md); else if (md >= 2.3) add('own', null, md - 1.3); }
+      const sl = hs.filter(h => h.v[id] === 11).pop(); if (sl) add('sl', sl.id, 99);
+      const odd = dif.reduce((a, b) => (!a || b.d > a.d ? b : a), null);
+      out[id] = { n: vs.length, cat, sex, from, age, F: r1(g.F?.a), M: r1(g.M?.a), h: r1(r.h?.a), w: r1(r.w?.a), A: { y: r1(ag.y?.a), m: r1(ag.m?.a), o: r1(ag.o?.a) },
+        top: top.p.id, tv: top.v, low: top.v > low.v ? low.p.id : null, lv: low.v, tr: tr.sort((a, b) => b[2] - a[2]).slice(0, 3).map(([k, a]) => [k, a]),
+        odd: odd && odd.d >= 3 ? { id: odd.id, v: odd.v, o: r1(odd.o) } : null };
     }
     return out;
+  }
+  // To isté s menami osôb namiesto id, pre mobil aj telku.
+  typesPub() {
+    const nm = i => this.byId.get(i)?.name || '';
+    return Object.fromEntries(Object.entries(this.types()).map(([i, t]) => [i, { ...t, top: nm(t.top), low: t.low && nm(t.low), tr: t.tr.map(([k, a]) => [k, k === 'sl' ? nm(a) : a]), odd: t.odd && { ...t.odd, id: nm(t.odd.id) } }]));
   }
   pub() {
     const s = this.s, c = s.cur, person = c && this.byId.get(c.id), t = this.now(), inRound = ['look', 'vote', 'gavel', 'result'].includes(s.ph);
@@ -217,7 +241,7 @@ export class Game {
     if (inRound && person) { o.who = person.name; o.my = c.mystery ? 1 : 0; if (c.rule === 'guess') o.gs = c.guess; }
     if (s.ph === 'result') o.res = { rule: c.rule, gs: c.guess || null, ok: c.allRight ? 1 : 0, v: c.votes, sup: c.sup || [], dr: c.drink, zz: c.asleep, same: c.same ? 1 : 0, avg: c.avg, wait: 700 + flipStep(Object.keys(c.votes).length + c.asleep.length) * (Object.keys(c.votes).length + c.asleep.length) + (c.mystery && !c.same ? 1900 : 0) + (c.rule === 'guess' ? 1900 : 0) };
     if (s.ph === 'midnight') o.zero = s.zero - t;
-    if (s.ph === 'final') { const st = this.stats(), ty = this.types(), nm = i => this.byId.get(i)?.name || ''; o.fin = { twins: st.twins, foes: st.foes, rebel: st.rebel?.id || null, ty: Object.fromEntries(Object.entries(ty).map(([i, t]) => [i, { ...t, top: nm(t.top), low: t.low && nm(t.low) }])) }; }
+    if (s.ph === 'final') { const st = this.stats(); o.fin = { twins: st.twins, foes: st.foes, rebel: st.rebel?.id || null, ty: this.typesPub() }; }
     return o;
   }
 }

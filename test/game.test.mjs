@@ -94,3 +94,17 @@ test('typ hráča: ženy alebo muži, naši alebo svet, povolanie, obľúbenec',
   g.s.ph = 'final'; const fin = g.pub().fin; assert.equal(fin.ty.user0.top, 'Herečka Svet'); assert.equal(fin.ty.user0.low, 'Futbalista');
   g.s.hist = g.s.hist.slice(0, 3); assert.deepEqual(g.types(), {}, 'pri menej ako 4 hlasoch typ nie je');
 });
+test('typ hráča: vek, Česi alebo Slováci, hviezdy, desiatky, superlike, úlet', () => {
+  const ppl = [['a', 'F', 'cz', 1998, true], ['b', 'F', 'cz', 2000, true], ['c', 'F', 'sk', 1960, false], ['d', 'F', 'sk', 1955, false], ['e', 'F', 'cz', 1996, true], ['f', 'F', 'sk', 1950, false], ['g', 'F', 'world', 1999, true]].map(([id, g, r, b, top]) => ({ id, name: 'Osoba ' + id, g, r, b, top, sk: 'herečka' }));
+  let t = Date.UTC(2026, 11, 31); const g = new Game({ people: ppl, code: 'AAAAA', now: () => t, rnd: Math.random });
+  for (const u of ['user0', 'user1', 'user2', 'user3']) g.handle(u, { t: 'join', name: u, av: 'medved' });
+  const v0 = { a: 10, b: 10, c: 2, d: 1, e: 11, f: 0, g: 10 }, v1 = { a: 5, b: 6, c: 5, d: 6, e: 5, f: 6, g: 5 };
+  g.s.hist = ppl.map(p => ({ id: p.id, v: { user0: v0[p.id], user1: v1[p.id], user2: p.id === 'f' ? 6 : 5, user3: p.id === 'a' ? 6 : 5 }, avg: 5 }));
+  const ty = g.types().user0, keys = ty.tr.map(x => x[0]);
+  assert.equal(ty.age, 'y', 'mladé'); assert.equal(ty.A.y > ty.A.o, true);
+  assert.ok(keys.includes('sl'), 'superlike medzi vlastnosťami: ' + keys); assert.deepEqual(ty.tr.find(x => x[0] === 'sl'), ['sl', 'e']);
+  assert.equal(ty.tr.length, 3); assert.equal(ty.tr[0][0], 'sl', 'superlike je prvý'); assert.equal(ty.odd.id, 'e'); assert.equal(ty.odd.v, 11);
+  const all = Object.fromEntries(g.types().user0.tr); assert.ok('cz' in all || 'star' in all || 'tens' in all || 'wild' in all);
+  const pub = g.typesPub().user0; assert.deepEqual(pub.tr.find(x => x[0] === 'sl'), ['sl', 'Osoba e']); assert.equal(pub.odd.id, 'Osoba e');
+  const t1 = g.types().user1; assert.ok(t1.tr.some(x => x[0] === 'flat'), 'user1 dáva stále podobné čísla: ' + JSON.stringify(t1.tr)); assert.ok(!t1.tr.some(x => x[0] === 'own'), 'tichý hráč nie je svojský');
+});

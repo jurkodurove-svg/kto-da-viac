@@ -55,3 +55,29 @@ test('superlike 11: raz za 20 kôl, pije, zmena hlasu ho neminie', async () => {
   round(g, [11]); assert.equal(g.s.cur.votes.user0, 11, 'po 20 kolách znova'); g.handle('user2', { t: 'vote', r: g.s.r, v: 12 }); assert.equal(g.s.cur.votes.user2, undefined);
   g.restart(); assert.equal(g.pub().pl.find(p => p[0] === 'user0')[6], 0);
 });
+test('hádacie kolo: každé 8. kolo, pije kto je najďalej od čísla hodnotiaceho', async () => {
+  const { GUESS_EVERY } = await import('../js/game.js'); assert.equal(GUESS_EVERY, 8);
+  const g = mk(4); g.s.set.water = false; g.s.set.mystery = false;
+  for (let i = 0; i < 7; i++) { round(g, [5, 5, 5, 5]); assert.equal(g.s.cur.guess, null, 'kolo ' + g.s.r); g.adv(T.allIn + T.gavel + 400); }
+  alive(g); g.next(); assert.equal(g.s.r, 8); assert.equal(g.s.cur.rule, 'guess'); const t = g.s.cur.guess; assert.ok(g.s.players[t]); assert.equal(g.pub().gs, t);
+  g.adv(T.look + 100); const o = g.list.map(p => p.id).filter(i => i !== t);
+  g.handle(o[0], { t: 'vote', r: g.s.r, v: 11, n: 1 }); assert.equal(g.s.cur.votes[o[0]], 10, 'v hádacom kole sa 11 počíta ako 10'); g.handle(o[0], { t: 'vote', r: g.s.r, v: 3, n: 2 });
+  g.handle(t, { t: 'vote', r: g.s.r, v: 8 }); [3, 7, 9].forEach((v, k) => g.handle(o[k], { t: 'vote', r: g.s.r, v }));
+  const n0 = g.s.players[o[0]].votes; g.adv(T.allIn + T.gavel + 400); assert.equal(g.s.ph, 'result');
+  assert.deepEqual(g.s.cur.drink, [o[0]]); assert.equal(g.s.cur.avg, 8); assert.equal(g.s.players[o[0]].votes, n0, 'tip nie je hodnotenie'); assert.equal(g.s.players[t].votes, 8);
+  assert.equal(g.pub().res.gs, t); assert.deepEqual(g.s.hist.at(-1).v, { [t]: 8 });
+});
+const guessAt = (g, votesOf) => { g.s.r = 7; alive(g); g.next(); const t = g.s.cur.guess; g.adv(T.look + 100); const o = g.list.map(p => p.id).filter(i => i !== t); votesOf(t, o).forEach(([i, v]) => v != null && g.handle(i, { t: 'vote', r: g.s.r, v })); g.adv(T.allIn + T.gavel + DEFAULTS.time * 1000); return { t, o }; };
+test('hádacie kolo: remíza, všetci trafili, hodnotiaci bez hlasu, málo hráčov', () => {
+  let g = mk(4); g.s.set.water = false; let { t, o } = guessAt(g, (t, o) => [[t, 8], [o[0], 6], [o[1], 10], [o[2], 8]]); assert.deepEqual(g.s.cur.drink.sort(), [o[0], o[1]].sort());
+  g = mk(4); g.s.set.water = false; ({ t, o } = guessAt(g, (t, o) => [[t, 5], [o[0], 5], [o[1], 5], [o[2], 5]])); assert.deepEqual(g.s.cur.drink, [t], 'všetci trafili, pije hodnotiaci'); assert.equal(g.s.cur.allRight, true); assert.equal(g.s.cur.same, false);
+  g = mk(4); g.s.set.water = false; ({ t, o } = guessAt(g, (t, o) => [[o[0], 2], [o[1], 4], [o[2], 9]])); assert.deepEqual(g.s.cur.drink, [t], 'hodnotiaci nehlasoval, pije'); assert.equal(g.s.cur.avg, null);
+  g = mk(2); g.s.set.water = false; g.s.r = 7; alive(g); g.next(); assert.equal(g.s.cur.guess, null, 'pri dvoch hráčoch sa nehádá'); assert.notEqual(g.s.cur.rule, 'guess');
+});
+test('hádacie kolo: preskočenie tváre ho nezruší, hodnotiaci sa strieda, odchod hodnotiaceho', () => {
+  const g = mk(5); g.s.set.water = false; g.s.r = 7; alive(g); g.next(); const t = g.s.cur.guess; g.skip(); assert.equal(g.s.r, 8); assert.equal(g.s.cur.rule, 'guess'); assert.equal(g.s.cur.guess, t);
+  g.adv(T.look + 100); g.handle(t, { t: 'leave' }); g.list.forEach(p => g.handle(p.id, { t: 'vote', r: g.s.r, v: p.id === 'user0' ? 9 : 2 }));
+  g.adv(T.allIn + T.gavel + 400); assert.equal(g.s.ph, 'result'); assert.equal(g.s.cur.rule, 'high', 'bez hodnotiaceho normálne kolo'); assert.ok(g.s.cur.drink.length >= 1);
+  const order = []; for (let k = 0; k < 6; k++) { g.s.ph = 'result'; g.s.r = 15 + k * 8; alive(g); g.next(); assert.equal(g.s.cur.rule, 'guess'); order.push(g.s.cur.guess); }
+  assert.ok(order.every((x, i) => i === 0 || x !== order[i - 1]), 'ten istý hodnotiaci nejde dvakrát po sebe: ' + order);
+});

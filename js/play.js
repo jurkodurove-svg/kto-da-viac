@@ -1,6 +1,6 @@
-import { joinRoom, normalizeCode } from './net.js';
-import { STR, num } from './i18n.js';
-import { $, $$, h, loadAvatars, AV, av, avImg, fImg, ico, timer, fit, settings, keepAwake } from './ui.js';
+import { joinRoom, normalizeCode } from './net.js?v=20261231g';
+import { STR, num } from './i18n.js?v=20261231g';
+import { $, $$, h, loadAvatars, AV, av, avImg, fImg, ico, timer, fit, settings, keepAwake } from './ui.js?v=20261231g';
 
 const app = $('#app'), Q = new URLSearchParams(location.search), ns = Q.get('p') || ''; // ?p=1 dovolí skúšať viac hráčov v jednom prehliadači
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k + ns)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k + ns, JSON.stringify(v)); } catch { } } };
@@ -11,7 +11,7 @@ const last = store.get('kdv-last'); if (!code && last && Date.now() - last.at < 
 const L = () => STR[st?.set?.lang || lang], send = m => link?.send(m), buzz = p => { try { navigator.vibrate?.(p); } catch { } };
 await Promise.all([loadAvatars(), document.fonts.load('60px "Jersey 10"', 'Kľť')]);
 if (!me) me = { name: '', av: AV[Math.floor(Math.random() * AV.length)].id };
-const row = () => st?.pl.find(p => p[0] === pid), who = id => st?.pl.find(p => p[0] === id), boss = () => st?.boss === pid, bossName = () => who(st?.boss)?.[1] || '?';
+const row = () => st?.pl.find(p => p[0] === pid), who = id => st?.pl.find(p => p[0] === id), gsName = () => who(st?.gs)?.[1] || '?', guesser = () => !!st?.gs && st.gs !== pid, boss = () => st?.boss === pid, bossName = () => who(st?.boss)?.[1] || '?';
 
 function connect() {
   link?.close(); st = null; inside = false; alive = true; t0 = Date.now(); history.replaceState(null, '', location.pathname + location.search + '#' + code); store.set('kdv-last', { code, at: Date.now() });
@@ -39,18 +39,18 @@ function mark() { const used = new Set((st?.pl || []).filter(p => p[0] !== pid).
 
 const COL = v => v > 8 ? '#E22B3C' : v > 6 ? '#FF8A1F' : v > 4 ? '#E9B800' : v > 2 ? '#19A35B' : '#2D7BE8'; let bar = null;
 function voteScreen() {
-  const l = L(), key = 'vote' + st.r + lang + slOk(); if (my.r !== st.r) my = { r: st.r, v: null };
-  if (show(key, 'on-navy', top(), h('div.vote', h('div.scr', h('b'), h('i.o')), h('div.tm', (bar = timer()).el), h('div.keys', (slOk() ? [10, 11, 7, 8, 9, 4, 5, 6, 1, 2, 3, 0] : [10, 7, 8, 9, 4, 5, 6, 1, 2, 3, 0]).map(v => h('button.k.o' + (v === 10 ? (slOk() ? '.w2' : '.w') : v === 0 ? '.w' : v === 11 ? '.sl' : ''), { type: 'button', disabled: v === 11 && slWait() > 0, 'data-v': v, 'aria-label': v === 11 ? '11 ' + l.slKey : String(v), style: { '--c': COL(v) }, onclick: () => { my.v = v; vn++; buzz(v === 11 ? [30, 40, 30, 40, 90] : 18); paint(); send({ t: 'vote', r: st.r, v, n: vn }); } }, v === 11 ? [h('span', '11'), h('small', slWait() ? l.slIn(slWait()) : l.slKey)] : String(v)))), h('div.note', '')), boss() ? h('div.foot.two', h('button.btn.alt', { type: 'button', onclick: () => send({ t: 'skip' }) }, l.skipShort), h('button.btn.alt', { type: 'button', onclick: () => send({ t: 'next', r: st.r, ph: 'vote' }) }, l.lockNow)) : '')) buzz(35);
+  const l = L(), s11 = slOk() && !st.gs, key = 'vote' + st.r + lang + s11 + st.gs; if (my.r !== st.r) my = { r: st.r, v: null };
+  if (show(key, 'on-navy', top(), h('div.vote', h('div.scr', h('b'), h('i.o')), h('div.tm', (bar = timer()).el), h('div.keys', (s11 ? [10, 11, 7, 8, 9, 4, 5, 6, 1, 2, 3, 0] : [10, 7, 8, 9, 4, 5, 6, 1, 2, 3, 0]).map(v => h('button.k.o' + (v === 10 ? (s11 ? '.w2' : '.w') : v === 0 ? '.w' : v === 11 ? '.sl' : ''), { type: 'button', disabled: v === 11 && slWait() > 0, 'data-v': v, 'aria-label': v === 11 ? '11 ' + l.slKey : String(v), style: { '--c': COL(v) }, onclick: () => { my.v = v; vn++; buzz(v === 11 ? [30, 40, 30, 40, 90] : 18); paint(); send({ t: 'vote', r: st.r, v, n: vn }); } }, v === 11 ? [h('span', '11'), h('small', slWait() ? l.slIn(slWait()) : l.slKey)] : String(v)))), h('div.note', '')), boss() ? h('div.foot.two', h('button.btn.alt', { type: 'button', onclick: () => send({ t: 'skip' }) }, l.skipShort), h('button.btn.alt', { type: 'button', onclick: () => send({ t: 'next', r: st.r, ph: 'vote' }) }, l.lockNow)) : '')) buzz(35);
   paint();
 }
 // Telka staršej verzie neposiela 7. údaj a 11 by zahodila, vtedy sa kláves neukáže.
 const slOk = () => (row()?.length || 0) > 6, slWait = () => row()?.[6] || 0;
-function paint() { const l = L(), sc = $('.vote .scr'); if (!sc) return; const no = my.v == null; $('b', sc).textContent = no ? l.bid : l.yourBid('').trim(); $('i', sc).replaceChildren(no ? (st.my ? ico('vrece') : '?') : String(my.v)); sc.classList.toggle('q', no); sc.classList.toggle('sup', my.v === 11); $$('.k').forEach(b => b.classList.toggle('sel', +b.dataset.v === my.v)); $('.vote .note').textContent = no ? (st.my ? l.mysteryHint : slWait() || !slOk() ? l.rule.high : l.slHint) : my.v === 11 ? l.slKey + '! ' + l.change : l.change; }
+function paint() { const l = L(), sc = $('.vote .scr'); if (!sc) return; const no = my.v == null; $('b', sc).textContent = guesser() ? (no ? l.gsBid(gsName()) : l.gsTip) : no ? l.bid : l.yourBid('').trim(); $('i', sc).replaceChildren(no ? (st.my ? ico('vrece') : '?') : String(my.v)); sc.classList.toggle('q', no); sc.classList.toggle('sup', my.v === 11); $$('.k').forEach(b => b.classList.toggle('sel', +b.dataset.v === my.v)); $('.vote .note').textContent = no ? (st.gs ? (guesser() ? l.gsForSub(gsName()) : l.gsMeSub) : st.my ? l.mysteryHint : slWait() || !slOk() ? l.rule.high : l.slHint) : my.v === 11 ? l.slKey + '! ' + l.change : l.change; }
 function resultScreen() {
   const l = L(), r = st.res, v = r.v[pid], dr = r.dr.includes(pid), slept = r.zz.includes(pid), gift = r.rule === 'gift' && !r.same && dr && !slept, nx = boss() ? h('div.foot', go(l.next)) : '';
   if (v == null && !slept) return show('res-idle' + st.r + boss(), 'on-navy', top(), h('div.mid', art('tv'), h('h1.l.T', l.lookTv)), nx);
-  const [bg, pic, t, sub] = gift ? ['on-lemon', 'darcek', l.youGive, l.youGiveSub] : dr ? ['on-red', 1, l.youDrink, slept ? l.youSlept : r.rule !== 'high' && !r.same ? l.rule[r.rule] : ''] : ['on-teal', 0, l.youDry, r.rule !== 'high' ? l.rule[r.rule] : ''];
-  if (show('res' + st.r + boss() + lang, bg, top(), h('div.mid', h('h1.T', t), pic === 'darcek' ? art(pic) : fig(pic), !dr && r.dr.length && r.dr.length < 4 && r.rule !== 'gift' ? h('p.big', l.drinksNow(r.dr.map(i => who(i)?.[1] || '?'))) : '', sub ? h('p', sub) : '', v != null ? h('p.vs', l.youVs(v, num(r.avg, lang))) : ''), nx)) buzz(dr ? [120, 60, 120, 60, 300] : 25);
+  const [bg, pic, t, sub] = gift ? ['on-lemon', 'darcek', l.youGive, l.youGiveSub] : dr ? ['on-red', 1, l.youDrink, slept ? l.youSlept : r.rule === 'guess' && r.gs === pid ? l.gsMeAll : r.rule !== 'high' && !r.same ? l.rule[r.rule] : ''] : ['on-teal', 0, l.youDry, r.rule !== 'high' && !(r.rule === 'guess' && r.gs === pid) ? l.rule[r.rule] : ''];
+  if (show('res' + st.r + boss() + lang, bg, top(), h('div.mid', h('h1.T', t), pic === 'darcek' ? art(pic) : fig(pic), !dr && r.dr.length && r.dr.length < 4 && r.rule !== 'gift' ? h('p.big', l.drinksNow(r.dr.map(i => who(i)?.[1] || '?'))) : '', sub ? h('p', sub) : '', v != null ? h('p.vs', r.rule === 'guess' ? (r.gs === pid ? l.gsMeVs(v) : r.avg == null ? l.gsNone(gsName()) : l.gsVs(v, gsName(), r.avg)) : l.youVs(v, num(r.avg, lang))) : ''), nx)) buzz(dr ? [120, 60, 120, 60, 300] : 25);
 }
 function draw() {
   if (sheet && !row()) closeSheet(); if (!code) return codeScreen(); const l = L(), r = row();
@@ -62,10 +62,10 @@ function draw() {
   const on = st.pl.filter(p => !(p[3] & 6)).length, B = boss(), sfxKey = [r[1], r[2], B, lang].join();
   switch (st.ph) {
     case 'lobby': return show('lobby' + sfxKey + (on > 1) + bossName(), 'on-red', top(), h('div.mid', fig(), h('h1.l.T', B ? l.gavelYours : l.youAreIn), h('p', B ? (on > 1 ? '' : l.startNeed) : l.waitStart(bossName()))), B ? h('div.foot', on > 1 ? go(l.start) : '', h('button.btn.alt', { type: 'button', onclick: () => setSheet() }, l.settings)) : '');
-    case 'look': return show('look' + st.r + sfxKey, st.my ? 'on-lemon' : 'on-navy', top(), h('div.mid', art(st.my ? 'vrece' : 'tv'), h('h1.l.T', st.my ? l.mystery : l.lookTv), st.my ? h('p', l.mysteryHint) : ''), B ? h('div.foot', h('button.btn.alt', { type: 'button', onclick: () => send({ t: 'skip' }) }, l.skipPerson)) : '');
+    case 'look': return show('look' + st.r + sfxKey + st.gs, st.my || st.gs ? 'on-lemon' : 'on-navy', top(), h('div.mid', art(st.my ? 'vrece' : 'tv'), h('h1.l.T', st.gs ? (guesser() ? l.gsFor(gsName()) : l.gsMe) : st.my ? l.mystery : l.lookTv), st.gs ? h('p', guesser() ? l.gsForSub(gsName()) : l.gsMeSub) : st.my ? h('p', l.mysteryHint) : ''), B ? h('div.foot', h('button.btn.alt', { type: 'button', onclick: () => send({ t: 'skip' }) }, l.skipPerson)) : '');
     case 'vote': return voteScreen();
     case 'gavel': case 'result': { const el = Date.now() - at; if (st.ph === 'result' && el >= st.res.wait) return resultScreen(); const i = st.ph === 'result' ? 2 : Math.min(2, Math.max(0, Math.floor((st.total - st.left + el) / (st.total / 3)))); if (my.r !== st.r) my = { r: st.r, v: null };
-      if (show('g' + st.r + i, i % 2 ? 'on-lemon' : 'on-red', top(), h('div.mid', h('h1.T', l.beats[i]), h('div.cn.o', String(i + 1)), h('p.vs', my.v == null ? l.noBid : l.yourBid(my.v))))) buzz(40); return; }
+      if (show('g' + st.r + i, i % 2 ? 'on-lemon' : 'on-red', top(), h('div.mid', h('h1.T', l.beats[i]), h('div.cn.o', String(i + 1)), h('p.vs', my.v == null ? l.noBid : guesser() ? l.gsTip + ' ' + my.v : l.yourBid(my.v))))) buzz(40); return; }
     case 'water': return show('water' + sfxKey, 'on-sky', top(), h('div.mid', art('voda'), h('h1.T', l.waterYou), h('p', l.waterYouSub)), B ? h('div.foot', go(l.waterDone)) : '');
     case 'midnight': { const left = Math.ceil((st.zero - (Date.now() - at)) / 1000); if (left > 0) { show('mid' + sfxKey, 'on-navy', h('div.mid', h('p.vs', l.left10), h('h1.T', { id: 'mc' }, ''))); $('#mc').textContent = left; return; } if (show('ny' + sfxKey, 'on-navy', h('div.mid', h('h1.T', l.happy), fig(1)), B ? h('div.foot', go(l.keepPlaying)) : '')) { app.classList.add('ny'); buzz([200, 100, 200, 100, 600]); } return; }
     case 'final': { const tw = st.fin?.twins, o = tw && (tw.a === pid ? tw.b : tw.b === pid ? tw.a : null); return show('final' + sfxKey, 'on-teal', top(), h('div.mid', h('h1.l.T', l.finalTitle), h('div.recap', fImg(r[2], r[5] > 0), h('div.nm2', r[1]), h('dl', h('dt', l.myAvg), h('dd', r[4] == null ? '0' : num(r[4], lang)), h('dt', l.myDrinks), h('dd', String(r[5])), o ? [h('dt', `${l.aTwins}: ${who(o)?.[1] || ''}`), h('dd', tw.match + ' %')] : ''))), B ? h('div.foot', go(l.keepPlaying)) : ''); }

@@ -5,6 +5,7 @@ export const T = { look: 3600, gavel: 3000, lateVote: 700, allIn: 700, autoNext:
 export const WATER_EVERY = 12;
 export const MAX_PLAYERS = 30;
 export const SUPER_EVERY = 20; // superlike = 11, raz za 20 kôl
+export const GUESS_EVERY = 8; // každé 8. kolo jeden hráč hodnotí naostro a ostatní hádajú jeho číslo
 export const MYSTERY = ['low', 'far', 'near', 'twins', 'even', 'odd', 'gift'];
 
 // Koľko trvá otáčanie tabuliek na TV. Mobil prezradí výsledok až potom.
@@ -80,9 +81,11 @@ export class Game {
     switch (m.t) {
       case 'vote': {
         const inTime = s.ph === 'vote' || (s.ph === 'gavel' && this.now() - s.cur.gavelAt < T.lateVote);
-        if (!inTime || m.r !== s.r || !Number.isInteger(m.v) || m.v < 0 || m.v > 11 || (m.v === 11 && this.slIn(p) > 0)) return;
+        if (!inTime || m.r !== s.r || !Number.isInteger(m.v) || m.v < 0 || m.v > 11) return;
+        const v = m.v === 11 && s.cur.rule === 'guess' ? 10 : m.v; // v hádacom kole superlike neplatí, starší mobil s 11 nesmie prísť o hlas
+        if (v === 11 && this.slIn(p) > 0) return;
         const n = +m.n || 0; if (n < (s.cur.vn[pid] || 0)) return; s.cur.vn[pid] = n; // oneskorený starší hlas neprepíše novší
-        p.away = false; s.cur.votes[pid] = m.v; return this.mark();
+        p.away = false; s.cur.votes[pid] = v; return this.mark();
       }
       case 'away': p.away = !!m.on; return this.mark();
       case 'leave': p.gone = true; if (boss) this.passBoss(); return this.mark();
@@ -117,11 +120,14 @@ export class Game {
   newRound(keepKind = false) {
     const s = this.s; this.fill();
     const id = s.deck.shift(); this.seen.add(id); s.r++;
-    let mystery = keepKind && !!s.cur?.mystery;
-    if (!keepKind) { s.sinceMystery++; s.sinceWater++; mystery = s.set.mystery && s.r > 2 && s.sinceMystery > 2 && (this.rnd() < 0.3 || s.sinceMystery > 6); if (mystery) s.sinceMystery = 0; }
-    s.cur = { id, mystery, rule: mystery ? MYSTERY[Math.floor(this.rnd() * MYSTERY.length)] : 'high', votes: {}, vn: {} };
+    let mystery = keepKind && !!s.cur?.mystery, guess = keepKind && s.cur?.rule === 'guess' ? s.cur.guess : null;
+    if (guess && !this.active.some(p => p.id === guess)) guess = this.pickGuess(); // preskočená tvár: hádanie zostáva, kým ten hráč hrá
+    if (!keepKind) { s.sinceMystery++; s.sinceWater++; if (s.r % GUESS_EVERY === 0) guess = this.pickGuess(); mystery = !guess && s.set.mystery && s.r > 2 && s.sinceMystery > 2 && (this.rnd() < 0.3 || s.sinceMystery > 6); if (mystery) s.sinceMystery = 0; }
+    s.cur = { id, mystery, rule: guess ? 'guess' : mystery ? MYSTERY[Math.floor(this.rnd() * MYSTERY.length)] : 'high', guess, votes: {}, vn: {} };
     this.look();
   }
+  // Kto hodnotí v hádacom kole: niekto, kto práve hrá, a nie ten istý ako minule. Pri menej ako 3 hráčoch sa nehádá.
+  pickGuess() { const a = this.active; if (a.length < 3) return null; const c = a.filter(p => p.id !== this.s.lastGuess), pool = c.length ? c : a, t = pool[Math.floor(this.rnd() * pool.length)]; this.s.lastGuess = t.id; return t.id; }
   go(ph, ms) { this.s.ph = ph; this.s.total = ms || 0; this.s.until = ms ? this.now() + ms : 0; this.mark(); }
   look() { this.s.cur.votes = {}; this.s.cur.vn = {}; this.go('look', T.look); }
   vote() { this.s.cur.allAt = 0; this.go('vote', this.s.set.time * 1000); }
@@ -130,22 +136,30 @@ export class Game {
     const s = this.s, c = s.cur, votes = {};
     for (const [id, v] of Object.entries(c.votes)) if (s.players[id] && !s.players[id].gone) votes[id] = v;
     const ids = Object.keys(votes), vals = ids.map(i => votes[i]);
-    c.same = ids.length > 1 && new Set(vals).size === 1;
-    const lucky = c.same ? ids : drinkers(c.rule, votes);
     c.asleep = this.active.filter(p => !(p.id in votes)).map(p => p.id); // kto nehlasoval, pije tiež
-    c.drink = [...lucky, ...c.asleep]; c.avg = vals.length ? mean(vals) : null;
-    for (const i of ids) { const p = s.players[i]; p.votes++; p.sum += votes[i]; if (votes[i] === 11) p.sl = s.r; }
-    c.sup = ids.filter(i => votes[i] === 11);
+    // Hádacie kolo: hodnotiaci odišiel bez hlasu, tak sa kolo vyhodnotí normálne.
+    if (c.rule === 'guess' && !(c.guess in votes) && !c.asleep.includes(c.guess)) { c.rule = 'high'; c.guess = null; }
+    const guess = c.rule === 'guess', tv = guess ? votes[c.guess] : undefined;
+    c.same = !guess && ids.length > 1 && new Set(vals).size === 1; c.allRight = false;
+    let lucky;
+    if (!guess) lucky = c.same ? ids : drinkers(c.rule, votes);
+    else if (tv === undefined) lucky = []; // hodnotiaci nehlasoval: je medzi spáčmi a pije
+    else { const gs = ids.filter(i => i !== c.guess), d = gs.map(i => Math.abs(votes[i] - tv)), m = Math.max(0, ...d); c.allRight = gs.length > 0 && m === 0; lucky = !gs.length ? [] : c.allRight ? [c.guess] : gs.filter((_, k) => d[k] === m); }
+    c.drink = [...lucky, ...c.asleep]; c.avg = guess ? (tv ?? null) : vals.length ? mean(vals) : null;
+    // Tipy nie sú hodnotenia: do štatistík ide iba číslo toho, kto hodnotil.
+    for (const i of ids) { if (guess && i !== c.guess) continue; const p = s.players[i]; p.votes++; p.sum += votes[i]; if (votes[i] === 11) p.sl = s.r; }
+    c.sup = guess ? [] : ids.filter(i => votes[i] === 11);
     if (c.rule !== 'gift' || c.same) for (const i of c.drink) s.players[i].drinks++;
     else for (const i of c.asleep) s.players[i].drinks++;
-    if (ids.length) s.hist.push({ id: c.id, v: votes, avg: c.avg });
+    const hv = guess ? (tv === undefined ? {} : { [c.guess]: tv }) : votes;
+    if (Object.keys(hv).length) s.hist.push({ id: c.id, v: hv, avg: c.avg });
     this.go('result', s.set.auto ? T.autoNext : 0);
   }
   water() { this.s.sinceWater = 0; this.go('water', this.s.set.auto ? T.water : 0); }
   finish() { if (this.s.hist.length) this.go('final'); }
   toMidnight() { const s = this.s; s.back = s.ph; s.zero = this.midnightAt; s.didMidnight = true; this.go('midnight'); }
   leaveMidnight() { const b = this.s.back; if (['look', 'vote', 'gavel'].includes(b)) this.look(); else this.go(b || 'lobby'); }
-  restart() { const s = this.s; for (const p of Object.values(s.players)) { p.votes = p.sum = p.drinks = 0; delete p.sl; if (p.gone) delete s.players[p.id]; } Object.assign(s, { r: 0, cur: null, hist: [], sinceMystery: 0, sinceWater: 0 }); this.go('lobby'); }
+  restart() { const s = this.s; for (const p of Object.values(s.players)) { p.votes = p.sum = p.drinks = 0; delete p.sl; if (p.gone) delete s.players[p.id]; } Object.assign(s, { r: 0, cur: null, hist: [], sinceMystery: 0, sinceWater: 0, lastGuess: null }); this.go('lobby'); }
 
   tick() {
     const s = this.s, t = this.now();
@@ -180,8 +194,8 @@ export class Game {
     const s = this.s, c = s.cur, person = c && this.byId.get(c.id), t = this.now(), inRound = ['look', 'vote', 'gavel', 'result'].includes(s.ph);
     const o = { ph: s.ph, r: s.r, boss: s.boss, set: s.set, left: s.until ? Math.max(0, s.until - t) : 0, total: s.total || 0,
       pl: this.list.map(p => [p.id, p.name, p.av, (c && s.ph !== 'result' && p.id in c.votes ? 1 : 0) | (p.away ? 2 : 0) | (this.online(p) ? 0 : 4), p.votes ? +(p.sum / p.votes).toFixed(1) : null, p.drinks, this.slIn(p)]) };
-    if (inRound && person) { o.who = person.name; o.my = c.mystery ? 1 : 0; }
-    if (s.ph === 'result') o.res = { rule: c.rule, v: c.votes, sup: c.sup || [], dr: c.drink, zz: c.asleep, same: c.same ? 1 : 0, avg: c.avg, wait: 700 + flipStep(Object.keys(c.votes).length + c.asleep.length) * (Object.keys(c.votes).length + c.asleep.length) + (c.mystery && !c.same ? 1900 : 0) };
+    if (inRound && person) { o.who = person.name; o.my = c.mystery ? 1 : 0; if (c.rule === 'guess') o.gs = c.guess; }
+    if (s.ph === 'result') o.res = { rule: c.rule, gs: c.guess || null, ok: c.allRight ? 1 : 0, v: c.votes, sup: c.sup || [], dr: c.drink, zz: c.asleep, same: c.same ? 1 : 0, avg: c.avg, wait: 700 + flipStep(Object.keys(c.votes).length + c.asleep.length) * (Object.keys(c.votes).length + c.asleep.length) + (c.mystery && !c.same ? 1900 : 0) + (c.rule === 'guess' ? 1900 : 0) };
     if (s.ph === 'midnight') o.zero = s.zero - t;
     if (s.ph === 'final') { const st = this.stats(); o.fin = { twins: st.twins, foes: st.foes, rebel: st.rebel?.id || null }; }
     return o;

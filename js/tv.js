@@ -1,9 +1,9 @@
-import { Game, T, flipStep } from './game.js';
-import { createHost, makeCode } from './net.js';
-import { STR, num } from './i18n.js';
-import * as sfx from './sfx.js';
-import { $, $$, h, loadAvatars, AV, av, avImg, fImg, ico, timer, fit, settings, confetti, keepAwake } from './ui.js';
-import qrcode from '../vendor/qrcode.mjs';
+import { Game, T, flipStep } from './game.js?v=20261231g';
+import { createHost, makeCode } from './net.js?v=20261231g';
+import { STR, num } from './i18n.js?v=20261231g';
+import * as sfx from './sfx.js?v=20261231g';
+import { $, $$, h, loadAvatars, AV, av, avImg, fImg, ico, timer, fit, settings, confetti, keepAwake } from './ui.js?v=20261231g';
+import qrcode from '../vendor/qrcode.mjs?v=20261231g';
 
 const Q = new URLSearchParams(location.search), stage = $('#stage'), wait = ms => new Promise(r => setTimeout(r, ms));
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
@@ -13,7 +13,7 @@ function size() { const s = Math.min(innerWidth / 1600, innerHeight / 1000); con
 
 // V jednom prehliadači beží hra len raz, druhá karta dostane vlastný kód.
 const owner = await new Promise(r => { if (!navigator.locks) return r(true); navigator.locks.request('kdv-tv', { ifAvailable: true }, l => { r(!!l); return l ? new Promise(() => { }) : null; }).catch(() => r(true)); });
-const [people] = await Promise.all([fetch('data/people.json').then(r => r.json()), loadAvatars(), document.fonts.load('80px "Jersey 10"', 'Kľť')]);
+const [people] = await Promise.all([fetch('data/people.json?v=20261231g').then(r => r.json()), loadAvatars(), document.fonts.load('80px "Jersey 10"', 'Kľť')]);
 const old = owner && !Q.has('nova') ? store.get('kdv-game') : null, saved = old && Date.now() - old.at < 14 * 36e5 ? old.s : null;
 // ?nova platí iba raz, aby obnovenie stránky uprostred párty nezahodilo hru.
 if (Q.has('nova')) { const u = new URL(location.href); u.searchParams.delete('nova'); history.replaceState(null, '', u); }
@@ -70,7 +70,7 @@ function team(order, hot, talkMin = 300) {
   list.forEach((p, i) => { let e = $$('.fi', box).find(x => x.dataset.id === p.id); const sig = p.name + p.av + sk[p.id] + cells, big = grow && hot.has(p.id), w = big ? wh : wn;
     if (!e || e.dataset.sig !== sig) { const x = h('div.fi', { 'data-id': p.id, 'data-sig': sig, style: { '--c': av(p.av).bg, '--d': `-${(i * 0.23) % 0.8}s` } }, h('div.num.o'), h('div.tag'), h('div.w', { style: { width: '100%' } }, h('div.pic', cells ? portrait(p.id, sk[p.id]) : h('div' + sk[p.id], { style: { position: 'absolute', inset: 0 } }, fImg(p.av), fImg(p.av, true)))), h('span.n.o', p.name)); e ? e.replaceWith(x) : box.append(x); e = x; }
     if (order && box.children[i] !== e) box.insertBefore(e, box.children[i] || null);
-    const st = { '--w': w + 'px', '--h': (big ? hh : hn) + 'px', '--nf': (cells ? w * 0.7 : Math.min(120, wn * 0.8)) + 'px', '--f': Math.max(20, Math.min(cells ? w * 0.3 : big ? 72 : 46, w * 2.5 / Math.max(3, p.name.length))) + 'px' }; for (const a in st) e.style.setProperty(a, st[a]); e.classList.toggle('eq', !!hot && !grow);
+    const st = { '--w': w + 'px', '--h': (big ? hh : hn) + 'px', '--nf': (cells ? w * 0.7 : Math.min(120, wn * 0.8)) + 'px', '--f': Math.max(20, Math.min(cells ? w * 0.3 : big ? 72 : 46, w * 2.5 / Math.max(3, p.name.length))) + 'px' }; for (const a in st) e.style.setProperty(a, st[a]); e.classList.toggle('eq', !!hot && !grow); e.classList.toggle('tg', c.rule === 'guess' && c.guess === p.id);
     const up = p.id in c.votes; if (up && !e.classList.contains('up') && !res) sfx.pop(Object.keys(c.votes).length); e.classList.toggle('up', up); $('.tag', e).textContent = up ? l.done : '. . .'; });
   const tk = $('.talk'); tk.style.width = R - (order && hot ? hotR + (hotR ? 56 : 0) : 0) + 'px'; tk.style.height = Math.max(180, HH - tall - 10) + 'px'; return { room: Math.max(180, HH - tall - 10), hotR, cells };
 }
@@ -91,17 +91,17 @@ function stepPhoto() {
 }
 function dots() { const d = $('.photo .dots'); d.hidden = rot.list.length < 2; d.replaceChildren(...rot.list.map((_, i) => h('i' + (i === rot.i ? '.on' : '')))); }
 function round(fresh) {
-  const g = s(), l = L(), c = g.cur, p = game.byId.get(c.id), el = $('.rnd'), lang = g.set.lang; el.dataset.ph = g.ph; el.dataset.my = +c.mystery; const t1 = $('.t1'), t2 = $('.t2');
+  const g = s(), l = L(), c = g.cur, p = game.byId.get(c.id), el = $('.rnd'), lang = g.set.lang; el.dataset.ph = g.ph; el.dataset.my = +c.mystery; const t1 = $('.t1'), t2 = $('.t2'), gs = c.rule === 'guess', gn = gs ? name(c.guess) : '';
   scene(c.mystery ? 'pivnica' : STAGES[g.r % STAGES.length]);
   if (was.shown !== g.r + c.id) { was.shown = g.r + c.id; showPhoto(p);
     const ph = $('.photo'); ph.classList.remove('in'); void ph.offsetWidth; ph.classList.add('in'); setTimeout(sfx.slap, 200); flash(); $('.team').replaceChildren(); $('.solo').replaceChildren(); game.peek(3).forEach(x => (x.imgs || [x.img]).forEach(u => { new Image().src = u; })); }
-  if (fresh && g.ph !== 'result') { el.classList.remove('stats'); $('.team').classList.remove('settled'); $('.solo').replaceChildren(); $$('.fi').forEach(e => e.classList.remove('flip', 'hot', 'dr', 'eq')); if (g.ph === 'look' && c.mystery) setTimeout(sfx.mystery, 700); }
+  if (fresh && g.ph !== 'result') { el.classList.remove('stats'); $('.team').classList.remove('settled'); $('.solo').replaceChildren(); $$('.fi').forEach(e => e.classList.remove('flip', 'hot', 'dr', 'eq')); if (g.ph === 'look' && (c.mystery || gs)) setTimeout(sfx.mystery, 700); }
   $('.no').textContent = l.round(g.r); const nm = $('.cap .nm'), nv = p.name + lang + W + H; $('.desc').textContent = p[lang]; if (nm.dataset.v !== nv) { nm.dataset.v = nv; nm.textContent = p.name; const cap = $('.cap'); let z = 92; nm.style.fontSize = z + 'px'; while (z > 44 && cap.scrollWidth > cap.clientWidth) nm.style.fontSize = (z -= 3) + 'px'; }
-  $('.bars').dataset.t = l.generous; const a = $('.photo .avg'); a.hidden = g.ph !== 'result' || c.avg == null; if (!a.hidden) a.replaceChildren(h('b', num(c.avg, lang)), l.avg);
+  $('.bars').dataset.t = l.generous; const a = $('.photo .avg'); a.hidden = g.ph !== 'result' || c.avg == null; if (!a.hidden) a.replaceChildren(h('b', num(c.avg, lang)), gs ? l.gsBox(gn) : l.avg);
   $('.sack').hidden = !(c.mystery && g.ph === 'look');
-  if (g.ph !== 'result') { const { room } = team(); $('.tick .l').textContent = c.mystery ? l.mysteryHint : l.rule.high; const v = Object.keys(c.votes).length; $('.tick .r').textContent = g.ph === 'look' ? '' : l.voted(v, Math.max(game.active.length, v));
-    if (g.ph === 'look' && (fresh || t1.dataset.v !== room + lang)) { t1.dataset.v = room + lang; t1.textContent = c.mystery ? l.mystery : l.round(g.r); t2.textContent = c.mystery ? l.mysteryHint : l.look; fit(t1, c.mystery ? 200 : 300, 70, room * (c.mystery ? 0.45 : 0.72)); if (fresh) hit(t1); }
-    if (g.ph === 'vote' && (fresh || t1.dataset.v !== 'v' + room + lang)) { t1.dataset.v = 'v' + room + lang; t1.textContent = l.voteNow; fit(t1, 230, 70, room * 0.4); $('.secs').style.fontSize = Math.min(330, room * 0.5) + 'px'; } }
+  if (g.ph !== 'result') { const { room } = team(); $('.tick .l').textContent = gs ? l.rule.guess : c.mystery ? l.mysteryHint : l.rule.high; const v = Object.keys(c.votes).length; $('.tick .r').textContent = g.ph === 'look' ? '' : l.voted(v, Math.max(game.active.length, v));
+    if (g.ph === 'look' && (fresh || t1.dataset.v !== room + lang + gn)) { t1.dataset.v = room + lang + gn; const sp = c.mystery || gs; t1.textContent = gs ? l.gsTitle : c.mystery ? l.mystery : l.round(g.r); t2.textContent = gs ? l.gsLook(gn) : c.mystery ? l.mysteryHint : l.look; fit(t1, sp ? 200 : 300, 70, room * (sp ? 0.45 : 0.72)); if (fresh) hit(t1); }
+    if (g.ph === 'vote' && (fresh || t1.dataset.v !== 'v' + room + lang)) { t1.dataset.v = 'v' + room + lang; t1.textContent = gs ? l.gsVote(gn) : l.voteNow; fit(t1, 230, 70, room * 0.4); $('.secs').style.fontSize = Math.min(330, room * 0.5) + 'px'; } }
   if (g.ph === 'vote' && fresh) { sfx.strike(); was.t = null; hit(t1); } if (g.ph === 'gavel' && fresh) knocks(); if (g.ph === 'result' && fresh) reveal();
 }
 async function knocks() {
@@ -118,13 +118,14 @@ async function reveal() {
   for (let i = 0; i < els.length; i++) { if (!live()) return; els[i].classList.add('flip'); if (els[i].classList.contains('sup')) { sfx.fanfare(); flash(); } else sfx.flip(i); await wait(step); }
   await wait(420); if (!live()) return;
   const dr = c.drink, awake = dr.filter(i => !c.asleep.includes(i)), gift = c.rule === 'gift' && !c.same;
+  if (c.rule === 'guess' && c.avg != null) { t1.textContent = l.gsGives(name(c.guess), c.avg); fit(t1, 230, 60, $('.talk').clientHeight * 0.8); hit(t1); sfx.mystery(); say(t1.textContent); await wait(1900); if (!live()) return; }
   if (c.mystery && !c.same) { t1.textContent = l.rule[c.rule]; fit(t1, 190, 60, $('.talk').clientHeight * 0.8); hit(t1); sfx.mystery(); await wait(1900); if (!live()) return; }
   const who = awake.map(name), all = dr.length > 2 && dr.length >= els.length, txt = !dr.length ? l.drinksNone : gift && awake.length ? (awake.length < 4 ? l.gives(who) : l.gives([who.length + '×'])) : all ? l.drinksAll : dr.length === 1 ? l.drinks1(name(dr[0])) : dr.length === 2 ? l.drinks2(dr.map(name)) : l.drinksN(dr.length);
   // Kto pije, prejde úplne doprava a narastie.
   const hot = new Set(dr), now = [...order.filter(p => !hot.has(p.id)), ...order.filter(p => hot.has(p.id))]; flash(); const { room, hotR, cells } = team(cells10(order) ? order : now, hot), sk = skins();
   $$('.fi', box).forEach(e => { const d = hot.has(e.dataset.id); e.classList.toggle('hot', d); e.classList.toggle('dr', d && !(gift && !c.asleep.includes(e.dataset.id))); }); box.classList.add('settled');
   if (cells && hotR) { const sw = hotR / dr.length; solo.style.height = Math.min(sw / 0.97, room + 10) + 'px'; solo.replaceChildren(...dr.map(i => h('div' + sk[i], { style: { width: sw + 'px', display: 'grid', justifyItems: 'center', height: '100%' } }, fImg(s().players[i].av, !gift)))); }
-  t2.textContent = [c.avg == null ? l.noVotes : c.same ? l.same : c.mystery ? l.rule[c.rule] : dr.length > 2 && !all ? dr.map(name).join(', ') : '', c.asleep.length && c.avg != null && !all ? l.asleep(c.asleep.map(name)) : '', c.sup?.length ? l.slBy(c.sup.map(name)) : ''].filter(Boolean).join(' '); t2.style.fontSize = ''; fit(t2, 52, 30, room * 0.36);
+  t2.textContent = [c.rule === 'guess' ? (c.avg == null ? l.gsNone(name(c.guess)) : c.allRight ? l.gsAll(c.avg) : l.gsGives(name(c.guess), c.avg)) : c.avg == null ? l.noVotes : c.same ? l.same : c.mystery ? l.rule[c.rule] : dr.length > 2 && !all ? dr.map(name).join(', ') : '', c.asleep.length && c.avg != null && !all ? l.asleep(c.asleep.map(name)) : '', c.sup?.length ? l.slBy(c.sup.map(name)) : ''].filter(Boolean).join(' '); t2.style.fontSize = ''; fit(t2, 52, 30, room * 0.36);
   t1.textContent = txt; fit(t1, 300, 60, room - (t2.textContent ? t2.offsetHeight + 34 : 0)); hit(t1); say(txt);
   if (dr.length) { sfx.clink(); setTimeout(sfx.fanfare, 180); } else sfx.womp(); if (all || (c.avg ?? 0) >= 9) boom(150, 0.68, 0.7);
   await wait(900); if (live()) { $('.rnd').classList.add('stats'); $$('.bar .n').forEach(e => fit(e, 36, 14)); requestAnimationFrame(() => requestAnimationFrame(() => $$('.bars i').forEach(e => { e.style.width = e.dataset.v + '%'; }))); facts(); }

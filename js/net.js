@@ -12,7 +12,7 @@
 // so anyone who bothers can brute force one in no time. Treat it as frosted glass,
 // not as a safe: nicknames and votes are fine, nothing really private is.
 
-import mqtt from '../vendor/mqtt.esm.js?v=20261231h';
+import mqtt from '../vendor/mqtt.esm.js?v=20261231i';
 
 // All three need no signup. shiftr publishes public/public as its open guest login
 // (it is not a secret) and runs on port 443, which gets through strict firewalls.

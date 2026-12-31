@@ -108,3 +108,21 @@ test('typ hráča: vek, Česi alebo Slováci, hviezdy, desiatky, superlike, úle
   const pub = g.typesPub().user0; assert.deepEqual(pub.tr.find(x => x[0] === 'sl'), ['sl', 'Osoba e']); assert.equal(pub.odd.id, 'Osoba e');
   const t1 = g.types().user1; assert.ok(t1.tr.some(x => x[0] === 'flat'), 'user1 dáva stále podobné čísla: ' + JSON.stringify(t1.tr)); assert.ok(!t1.tr.some(x => x[0] === 'own'), 'tichý hráč nie je svojský');
 });
+test('hádacie kolo: hodnotia postupne všetci, nikto dvakrát, kým sa nevystriedajú', () => {
+  const g = mk(5); g.s.set.water = false; const order = [];
+  for (let k = 1; k <= 11; k++) { g.s.ph = 'result'; g.s.r = k * 8 - 1; alive(g); g.next(); assert.equal(g.s.cur.rule, 'guess'); order.push(g.s.cur.guess); }
+  assert.equal(new Set(order.slice(0, 5)).size, 5, 'prvých 5 rôznych: ' + order); assert.equal(new Set(order.slice(5, 10)).size, 5, 'ďalších 5 rôznych: ' + order);
+  assert.ok(order.every((x, i) => i === 0 || x !== order[i - 1]), 'nikto dvakrát po sebe: ' + order);
+  // nový hráč uprostred kola príde na rad tiež
+  const h = mk(4); h.s.set.water = false; const o2 = [];
+  for (let k = 1; k <= 2; k++) { h.s.ph = 'result'; h.s.r = k * 8 - 1; alive(h); h.next(); o2.push(h.s.cur.guess); }
+  h.handle('user9', { t: 'join', name: 'Nový', av: 'vlk' }); for (let k = 3; k <= 5; k++) { h.s.ph = 'result'; h.s.r = k * 8 - 1; alive(h); h.next(); o2.push(h.s.cur.guess); }
+  assert.equal(new Set(o2).size, 5, 'všetci 5 vrátane nového: ' + o2);
+});
+test('rozohraná hra: kto už hodnotil pred aktualizáciou, nepríde hneď znova', () => {
+  const g = mk(5); g.s.set.water = false; g.s.hist = [{ id: 'p1', v: { user1: 7 }, avg: 7 }, { id: 'p2', v: { user0: 1, user1: 2, user2: 3 }, avg: 2 }, { id: 'p3', v: { user2: 5 }, avg: 5 }]; g.s.lastGuess = 'user2'; delete g.s.guessed;
+  const h = new Game({ people, code: 'AAAAA', saved: JSON.parse(JSON.stringify(g.s)), now: () => 1e6, rnd: Math.random });
+  assert.deepEqual(h.s.guessed.sort(), ['user1', 'user2']);
+  const next = []; for (let k = 1; k <= 3; k++) { h.s.ph = 'result'; h.s.r = k * 8 - 1; for (const p of h.list) p.seen = h.now(); h.next(); next.push(h.s.cur.guess); }
+  assert.deepEqual(next.sort(), ['user0', 'user3', 'user4']);
+});

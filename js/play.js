@@ -1,6 +1,6 @@
-import { joinRoom, normalizeCode } from './net.js?v=20261231j';
-import { STR, num } from './i18n.js?v=20261231j';
-import { $, $$, h, loadAvatars, AV, av, avImg, fImg, ico, timer, fit, settings, keepAwake } from './ui.js?v=20261231j';
+import { joinRoom, normalizeCode } from './net.js?v=20261231k';
+import { STR, num } from './i18n.js?v=20261231k';
+import { $, $$, h, loadAvatars, AV, av, avImg, fImg, ico, timer, fit, settings, keepAwake } from './ui.js?v=20261231k';
 
 const app = $('#app'), Q = new URLSearchParams(location.search), ns = Q.get('p') || ''; // ?p=1 dovolí skúšať viac hráčov v jednom prehliadači
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k + ns)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k + ns, JSON.stringify(v)); } catch { } } };

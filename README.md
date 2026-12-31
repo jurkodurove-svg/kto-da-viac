@@ -8,7 +8,7 @@ Silvestrovská hra na telku a mobily. Na telke sa ukáže známa tvár, každý 
 2. Hostia naskenujú QR kód, napíšu meno a vyberú si bojovníka.
 3. Prvý prihlásený má joystick: spúšťa kolá, mení nastavenia a môže joystick odovzdať. Pomôže aj medzerník na počítači.
 4. Raz za 20 kôl môže každý dať **superlike 11**. Kto ho dá, ten skoro určite pije.
-5. Každé 8. kolo je **hádacie**: jeden hráč hodnotí naostro a ostatní hádajú, koľko dal. Pije, kto je od jeho čísla najďalej. Ak všetci trafia, pije on. Treba aspoň 3 hráčov.
+5. Každé 8. kolo je **hádacie**: jeden hráč hodnotí naostro a ostatní hádajú, koľko dal. Hodnotiaci sa strieda: každý príde na rad raz, kým sa nevystriedajú všetci. Pije, kto je od jeho čísla najďalej. Ak všetci trafia, pije on. Treba aspoň 3 hráčov.
 6. Tvár, o ktorej nechcete hlasovať, preskočí ten s joystickom (tlačidlo na mobile) alebo kláves `X` na telke.
 7. Na konci hry sa na telke striedajú výsledky a karty **Kto má aký typ**: ženy alebo muži, naši alebo svetoví, herečky, speváčky či športovkyne, koho mal kto najradšej a koho najmenej, či ide po mladých alebo zrelých, a štítky ako Fandí Čechom, Ide po hviezdach, Všetko alebo nič, Svojský vkus, superlike a najväčší úlet oproti ostatným. Každý vidí svoj typ aj na mobile.
 

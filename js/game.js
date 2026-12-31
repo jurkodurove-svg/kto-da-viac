@@ -54,6 +54,8 @@ export class Game {
     this.s = saved && saved.code ? saved : { code, ph: 'lobby', r: 0, players: {}, boss: null, set: { ...DEFAULTS }, deck: [], cur: null, hist: [], until: 0, sinceMystery: 0, sinceWater: 0, back: null, didMidnight: false };
     this.s.set = { ...DEFAULTS, ...this.s.set };
     this.s.deck = this.s.deck.filter(id => this.byId.has(id));
+    // Hra uložená pred striedaním hodnotiacich: kto už hodnotil, sa zistí z hádacích kôl (ukladá sa v nich len jeho hlas).
+    if (!this.s.guessed) this.s.guessed = [...new Set([...this.s.hist.filter(h => Object.keys(h.v).length === 1).map(h => Object.keys(h.v)[0]), this.s.lastGuess].filter(id => id && this.s.players[id]))];
     // Databáza sa mohla medzitým zmeniť: na človeka, ktorý v nej už nie je, sa nič nesmie odvolávať.
     if (this.s.cur && !this.byId.has(this.s.cur.id)) { this.s.cur = null; if (this.s.ph === 'result') this.go('lobby'); if (this.s.back) this.s.back = 'lobby'; }
     // Obnovenie TV uprostred kola: kolo sa zopakuje, nikto nepríde o hlas potichu.
@@ -129,8 +131,14 @@ export class Game {
     s.cur = { id, mystery, rule: guess ? 'guess' : mystery ? MYSTERY[Math.floor(this.rnd() * MYSTERY.length)] : 'high', guess, votes: {}, vn: {} };
     this.look();
   }
-  // Kto hodnotí v hádacom kole: niekto, kto práve hrá, a nie ten istý ako minule. Pri menej ako 3 hráčoch sa nehádá.
-  pickGuess() { const a = this.active; if (a.length < 3) return null; const c = a.filter(p => p.id !== this.s.lastGuess), pool = c.length ? c : a, t = pool[Math.floor(this.rnd() * pool.length)]; this.s.lastGuess = t.id; return t.id; }
+  // Kto hodnotí v hádacom kole. Pri menej ako 3 hráčoch sa nehádá.
+  // Postupne každý, kto hrá, v náhodnom poradí: nikto nehodnotí druhýkrát, kým sa nevystriedajú všetci.
+  pickGuess() {
+    const s = this.s, a = this.active; if (a.length < 3) return null;
+    s.guessed ??= []; let pool = a.filter(p => !s.guessed.includes(p.id));
+    if (!pool.length) { s.guessed = []; pool = a.filter(p => p.id !== s.lastGuess); if (!pool.length) pool = a; }
+    const t = pool[Math.floor(this.rnd() * pool.length)]; s.guessed.push(t.id); s.lastGuess = t.id; return t.id;
+  }
   go(ph, ms) { this.s.ph = ph; this.s.total = ms || 0; this.s.until = ms ? this.now() + ms : 0; this.mark(); }
   look() { this.s.cur.votes = {}; this.s.cur.vn = {}; this.go('look', T.look); }
   vote() { this.s.cur.allAt = 0; this.go('vote', this.s.set.time * 1000); }
@@ -162,7 +170,7 @@ export class Game {
   finish() { if (this.s.hist.length) this.go('final'); }
   toMidnight() { const s = this.s; s.back = s.ph; s.zero = this.midnightAt; s.didMidnight = true; this.go('midnight'); }
   leaveMidnight() { const b = this.s.back; if (['look', 'vote', 'gavel'].includes(b)) this.look(); else this.go(b || 'lobby'); }
-  restart() { const s = this.s; for (const p of Object.values(s.players)) { p.votes = p.sum = p.drinks = 0; delete p.sl; if (p.gone) delete s.players[p.id]; } Object.assign(s, { r: 0, cur: null, hist: [], sinceMystery: 0, sinceWater: 0, lastGuess: null }); this.go('lobby'); }
+  restart() { const s = this.s; for (const p of Object.values(s.players)) { p.votes = p.sum = p.drinks = 0; delete p.sl; if (p.gone) delete s.players[p.id]; } Object.assign(s, { r: 0, cur: null, hist: [], sinceMystery: 0, sinceWater: 0, lastGuess: null, guessed: [] }); this.go('lobby'); }
 
   tick() {
     const s = this.s, t = this.now();

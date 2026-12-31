@@ -12,13 +12,14 @@ export const MYSTERY = ['low', 'far', 'near', 'twins', 'even', 'odd', 'gift'];
 export const flipStep = n => Math.min(230, 2300 / Math.max(1, n));
 const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
 // Skupina osoby podľa povolania; rozhoduje slovo, ktoré je v popise skôr ('herečka a speváčka' je herečka).
-const CATS = [['music', /spev|rap|\bdj\b/i], ['act', /here[cč]|komik|režis/i], ['model', /model|miss/i], ['sport', /tenis|futbal|hokej|lyžiar|biatlon|atlét|šprint|basketbal|cyklist|mma|zápas|pilot|gymnast|snoubord|korčul|strel|slalom|lezec|chod/i], ['tv', /moder|youtub|reality|celebr|spisov/i]];
+const CATS = [['music', /spev|rap|\bdj\b/i], ['act', /here[cč]|komik|režis/i], ['model', /model|miss/i], ['sport', /tenis|futbal|hokej|lyžiar|biatlon|atlét|šprint|basketbal|cyklist|mma|zápas|pilot|gymnast|snoubord|korčul|strel|slalom|lezec|chod|plav|golf|volejbal|pretek|skokan|box|oštep/i], ['tv', /moder|reality|celebr|spisov/i], ['web', /influenc|youtub|tiktok|stream|blog/i], ['porn', /porno/i]];
 export const catOf = sk => { let best = 'tv', at = 1e9; for (const [k, re] of CATS) { const m = re.exec(sk || ''); if (m && m.index < at) { at = m.index; best = k; } } return best; };
 const shuffle = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // Poradie ľudí: 7 žien a 3 muži v každej desiatke, známejší skôr.
+const deckOk = (p, set) => (set.who === 'mix' || p.g === set.who) && (set.where === 'mix' || (set.where === 'home') === (p.r !== 'world'));
 export function buildDeck(people, seen, set, rnd = Math.random) {
-  const ok = p => (set.who === 'mix' || p.g === set.who) && (set.where === 'mix' || (set.where === 'home') === (p.r !== 'world'));
+  const ok = p => deckOk(p, set);
   let pool = people.filter(p => ok(p) && !seen.has(p.id));
   if (!pool.length) pool = people.filter(ok);
   const weigh = list => list.map(p => [rnd() + (p.top ? 0 : 0.5), p.id]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -54,6 +55,12 @@ export class Game {
     this.s = saved && saved.code ? saved : { code, ph: 'lobby', r: 0, players: {}, boss: null, set: { ...DEFAULTS }, deck: [], cur: null, hist: [], until: 0, sinceMystery: 0, sinceWater: 0, back: null, didMidnight: false };
     this.s.set = { ...DEFAULTS, ...this.s.set };
     this.s.deck = this.s.deck.filter(id => this.byId.has(id));
+    // Nové osoby v databáze sa zamiešajú do rozohraného balíčka, viac dopredu, aby prišli na rad ešte dnes.
+    if (this.s.deck.length) {
+      const known = new Set([...this.s.deck, ...this.seen, this.s.cur?.id]), fresh = shuffle(people.filter(p => !known.has(p.id) && deckOk(p, this.s.set)).map(p => p.id), rnd);
+      const span = Math.min(this.s.deck.length, fresh.length * 3);
+      for (const id of fresh) this.s.deck.splice(Math.floor(rnd() * (span + 1)), 0, id);
+    }
     // Hra uložená pred striedaním hodnotiacich: kto už hodnotil, sa zistí z hádacích kôl (ukladá sa v nich len jeho hlas).
     if (!this.s.guessed) this.s.guessed = [...new Set([...this.s.hist.filter(h => Object.keys(h.v).length === 1).map(h => Object.keys(h.v)[0]), this.s.lastGuess].filter(id => id && this.s.players[id]))];
     // Databáza sa mohla medzitým zmeniť: na človeka, ktorý v nej už nie je, sa nič nesmie odvolávať.

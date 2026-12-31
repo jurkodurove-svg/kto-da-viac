@@ -126,3 +126,17 @@ test('rozohraná hra: kto už hodnotil pred aktualizáciou, nepríde hneď znova
   const next = []; for (let k = 1; k <= 3; k++) { h.s.ph = 'result'; h.s.r = k * 8 - 1; for (const p of h.list) p.seen = h.now(); h.next(); next.push(h.s.cur.guess); }
   assert.deepEqual(next.sort(), ['user0', 'user3', 'user4']);
 });
+test('nové skupiny: influenceri, porno herci, ďalšie športy', async () => {
+  const { catOf } = await import('../js/game.js');
+  for (const [d, c] of [['bývalá pornoherečka a DJka', 'porn'], ['pornoherec', 'porn'], ['bývalá pornoherečka, dnes herečka', 'porn'], ['youtuber a raper', 'web'], ['tiktokerka a speváčka', 'web'], ['influencerka a moderátorka', 'web'], ['beauty influencerka', 'web'],
+    ['streamerka', 'web'], ['golfistka a influencerka', 'sport'], ['plavkyňa', 'sport'], ['oštepárka', 'sport'], ['hráč amerického futbalu', 'sport'], ['automobilová pretekárka', 'sport'], ['hviezda reality show', 'tv'], ['herečka', 'act'], ['speváčka', 'music']]) assert.equal(catOf(d), c, d);
+});
+test('rozohraná hra: noví ľudia z databázy sa zamiešajú dopredu do balíčka', () => {
+  const g = mk(3); alive(g); g.next(); const saved = JSON.parse(JSON.stringify(g.s)), seen = [...g.seen], left = saved.deck.length;
+  const extra = Array.from({ length: 30 }, (_, i) => ({ id: 'novy' + i, name: 'Nový ' + i, g: i % 3 ? 'F' : 'M', r: 'world', sk: 'influencerka' }));
+  const h = new Game({ people: [...people, ...extra], code: 'AAAAA', saved: JSON.parse(JSON.stringify(saved)), seen, now: () => 1e6, rnd: Math.random });
+  assert.equal(h.s.deck.length, left + 30); const pos = extra.map(p => h.s.deck.indexOf(p.id)); assert.ok(pos.every(i => i >= 0 && i < 30 * 4 + 1), 'noví sú vpredu: ' + Math.max(...pos));
+  assert.equal(new Set(h.s.deck).size, h.s.deck.length, 'nikto dvakrát'); assert.ok(!h.s.deck.includes(saved.cur.id));
+  const k = new Game({ people: [...people, ...extra], code: 'AAAAA', saved: { ...JSON.parse(JSON.stringify(saved)), set: { ...saved.set, who: 'M' } }, seen, now: () => 1e6, rnd: Math.random });
+  assert.ok(extra.filter(p => p.g === 'F').every(p => !k.s.deck.includes(p.id)), 'filter len muži platí aj pre nových');
+});

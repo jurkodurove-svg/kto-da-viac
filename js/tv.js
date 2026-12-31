@@ -74,11 +74,27 @@ function team(order, hot, talkMin = 300) {
     const up = p.id in c.votes; if (up && !e.classList.contains('up') && !res) sfx.pop(Object.keys(c.votes).length); e.classList.toggle('up', up); $('.tag', e).textContent = up ? l.done : '. . .'; });
   const tk = $('.talk'); tk.style.width = R - (order && hot ? hotR + (hotR ? 56 : 0) : 0) + 'px'; tk.style.height = Math.max(180, HH - tall - 10) + 'px'; return { room: Math.max(180, HH - tall - 10), hotR, cells };
 }
+// Fotky osoby sa striedajú každé 4 s. Keď sa prvá nenačíta, tvár sa preskočí; zlá ďalšia fotka iba vypadne zo striedania.
+const rot = { id: null, i: 0, list: [], t: 0 };
+function showPhoto(p) {
+  clearInterval(rot.t); Object.assign(rot, { id: p.id, i: 0, list: p.imgs?.length ? p.imgs.slice() : [p.img] });
+  const [a, b] = $$('.photo .im'); b.classList.remove('on'); b.removeAttribute('src'); a.style.transition = 'none'; a.classList.add('on'); void a.offsetWidth; a.style.transition = '';
+  a.onerror = () => { if (s().cur?.id === p.id && ['look', 'vote'].includes(s().ph) && (was.bad = (was.bad || 0) + 1) < 5) { game.skip(); flush(); } }; a.onload = () => { was.bad = 0; }; a.src = rot.list[0];
+  dots(); if (rot.list.length > 1) rot.t = setInterval(stepPhoto, 4000);
+}
+function stepPhoto() {
+  const g = s(), id = rot.id; if (!g.cur || g.cur.id !== id || !['look', 'vote', 'gavel', 'result'].includes(g.ph) || document.hidden) return;
+  const n = (rot.i + 1) % rot.list.length, all = $$('.photo .im'), front = all.find(x => x.classList.contains('on')) || all[0], back = all.find(x => x !== front), u = rot.list[n];
+  back.onerror = () => { if (rot.id !== id) return; rot.list = rot.list.filter(x => x !== u); if (rot.i >= rot.list.length) rot.i = 0; if (rot.list.length < 2) clearInterval(rot.t); dots(); };
+  back.onload = () => { if (rot.id !== id) return; back.classList.add('on'); front.classList.remove('on'); rot.i = n; dots(); };
+  back.src = u;
+}
+function dots() { const d = $('.photo .dots'); d.hidden = rot.list.length < 2; d.replaceChildren(...rot.list.map((_, i) => h('i' + (i === rot.i ? '.on' : '')))); }
 function round(fresh) {
   const g = s(), l = L(), c = g.cur, p = game.byId.get(c.id), el = $('.rnd'), lang = g.set.lang; el.dataset.ph = g.ph; el.dataset.my = +c.mystery; const t1 = $('.t1'), t2 = $('.t2');
   scene(c.mystery ? 'pivnica' : STAGES[g.r % STAGES.length]);
-  if (was.shown !== g.r + c.id) { was.shown = g.r + c.id; const im = $('.photo .im'); im.onerror = () => { if (s().cur.id === p.id && ['look', 'vote'].includes(s().ph) && (was.bad = (was.bad || 0) + 1) < 5) { game.skip(); flush(); } }; im.onload = () => { was.bad = 0; }; im.src = p.img;
-    const ph = $('.photo'); ph.classList.remove('in'); void ph.offsetWidth; ph.classList.add('in'); setTimeout(sfx.slap, 200); flash(); $('.team').replaceChildren(); $('.solo').replaceChildren(); game.peek(3).forEach(x => { new Image().src = x.img; }); }
+  if (was.shown !== g.r + c.id) { was.shown = g.r + c.id; showPhoto(p);
+    const ph = $('.photo'); ph.classList.remove('in'); void ph.offsetWidth; ph.classList.add('in'); setTimeout(sfx.slap, 200); flash(); $('.team').replaceChildren(); $('.solo').replaceChildren(); game.peek(3).forEach(x => (x.imgs || [x.img]).forEach(u => { new Image().src = u; })); }
   if (fresh && g.ph !== 'result') { el.classList.remove('stats'); $('.team').classList.remove('settled'); $('.solo').replaceChildren(); $$('.fi').forEach(e => e.classList.remove('flip', 'hot', 'dr', 'eq')); if (g.ph === 'look' && c.mystery) setTimeout(sfx.mystery, 700); }
   $('.no').textContent = l.round(g.r); const nm = $('.cap .nm'), nv = p.name + lang + W + H; $('.desc').textContent = p[lang]; if (nm.dataset.v !== nv) { nm.dataset.v = nv; nm.textContent = p.name; const cap = $('.cap'); let z = 92; nm.style.fontSize = z + 'px'; while (z > 44 && cap.scrollWidth > cap.clientWidth) nm.style.fontSize = (z -= 3) + 'px'; }
   $('.bars').dataset.t = l.generous; const a = $('.photo .avg'); a.hidden = g.ph !== 'result' || c.avg == null; if (!a.hidden) a.replaceChildren(h('b', num(c.avg, lang)), l.avg);
@@ -97,9 +113,9 @@ async function reveal() {
   const g = s(), l = L(), c = g.cur, r = g.r, lang = g.set.lang, live = () => s().ph === 'result' && s().r === r, box = $('.team'), t1 = $('.t1'), t2 = $('.t2'), solo = $('.solo');
   t1.textContent = t2.textContent = ''; t1.dataset.v = ''; solo.replaceChildren(); $('.rnd').classList.remove('stats'); box.classList.remove('settled'); $$('.fi').forEach(e => e.classList.remove('flip', 'hot', 'dr', 'eq')); $('.tick .l').textContent = $('.tick .r').textContent = '';
   const val = id => id in c.votes ? c.votes[id] : -1, order = joined(game.list.filter(p => game.playing(p) || p.id in c.votes || c.asleep.includes(p.id))).sort((a, b) => val(a.id) - val(b.id)); team(order);
-  const els = $$('.fi', box); els.forEach(e => { const v = val(e.dataset.id); $('.num', e).replaceChildren(v < 0 ? ico('budik') : String(v)); });
+  const els = $$('.fi', box); els.forEach(e => { const v = val(e.dataset.id); $('.num', e).replaceChildren(v < 0 ? ico('budik') : String(v)); e.classList.toggle('sup', v === 11); });
   stats(); await wait(250); const step = flipStep(els.length);
-  for (let i = 0; i < els.length; i++) { if (!live()) return; els[i].classList.add('flip'); sfx.flip(i); await wait(step); }
+  for (let i = 0; i < els.length; i++) { if (!live()) return; els[i].classList.add('flip'); if (els[i].classList.contains('sup')) { sfx.fanfare(); flash(); } else sfx.flip(i); await wait(step); }
   await wait(420); if (!live()) return;
   const dr = c.drink, awake = dr.filter(i => !c.asleep.includes(i)), gift = c.rule === 'gift' && !c.same;
   if (c.mystery && !c.same) { t1.textContent = l.rule[c.rule]; fit(t1, 190, 60, $('.talk').clientHeight * 0.8); hit(t1); sfx.mystery(); await wait(1900); if (!live()) return; }
@@ -108,14 +124,14 @@ async function reveal() {
   const hot = new Set(dr), now = [...order.filter(p => !hot.has(p.id)), ...order.filter(p => hot.has(p.id))]; flash(); const { room, hotR, cells } = team(cells10(order) ? order : now, hot), sk = skins();
   $$('.fi', box).forEach(e => { const d = hot.has(e.dataset.id); e.classList.toggle('hot', d); e.classList.toggle('dr', d && !(gift && !c.asleep.includes(e.dataset.id))); }); box.classList.add('settled');
   if (cells && hotR) { const sw = hotR / dr.length; solo.style.height = Math.min(sw / 0.97, room + 10) + 'px'; solo.replaceChildren(...dr.map(i => h('div' + sk[i], { style: { width: sw + 'px', display: 'grid', justifyItems: 'center', height: '100%' } }, fImg(s().players[i].av, !gift)))); }
-  t2.textContent = [c.avg == null ? l.noVotes : c.same ? l.same : c.mystery ? l.rule[c.rule] : dr.length > 2 && !all ? dr.map(name).join(', ') : '', c.asleep.length && c.avg != null && !all ? l.asleep(c.asleep.map(name)) : ''].filter(Boolean).join(' '); t2.style.fontSize = ''; fit(t2, 52, 30, room * 0.36);
+  t2.textContent = [c.avg == null ? l.noVotes : c.same ? l.same : c.mystery ? l.rule[c.rule] : dr.length > 2 && !all ? dr.map(name).join(', ') : '', c.asleep.length && c.avg != null && !all ? l.asleep(c.asleep.map(name)) : '', c.sup?.length ? l.slBy(c.sup.map(name)) : ''].filter(Boolean).join(' '); t2.style.fontSize = ''; fit(t2, 52, 30, room * 0.36);
   t1.textContent = txt; fit(t1, 300, 60, room - (t2.textContent ? t2.offsetHeight + 34 : 0)); hit(t1); say(txt);
   if (dr.length) { sfx.clink(); setTimeout(sfx.fanfare, 180); } else sfx.womp(); if (all || (c.avg ?? 0) >= 9) boom(150, 0.68, 0.7);
   await wait(900); if (live()) { $('.rnd').classList.add('stats'); $$('.bar .n').forEach(e => fit(e, 36, 14)); requestAnimationFrame(() => requestAnimationFrame(() => $$('.bars i').forEach(e => { e.style.width = e.dataset.v + '%'; }))); facts(); }
 }
 const cells10 = a => a.length > 10;
 function stats() {
-  const lang = s().set.lang; $('.bars').replaceChildren(h('h3', L().generous), ...game.stats().generous.slice(0, 6).map(x => h('div.bar', h('span.n.o', name(x.id)), h('div.e', h('i', { 'data-v': Math.max(2, x.avg * 10) }), h('b.o', num(x.avg, lang))))));
+  const lang = s().set.lang; $('.bars').replaceChildren(h('h3', L().generous), ...game.stats().generous.slice(0, 6).map(x => h('div.bar', h('span.n.o', name(x.id)), h('div.e', h('i', { 'data-v': Math.min(100, Math.max(2, x.avg * 10)) }), h('b.o', num(x.avg, lang))))));
 }
 function facts() {
   const st = game.stats(), l = L(), lang = s().set.lang, g = st.generous, F = [], star = st.stars[0]; if (star) F.push(l.fStar(game.byId.get(star.id).name, num(star.avg, lang))); if (st.thirsty[0]?.drinks) F.push(l.fThirsty(name(st.thirsty[0].id), st.thirsty[0].drinks)); if (st.twins) F.push(l.fTwins(name(st.twins.a), name(st.twins.b), st.twins.match)); if (g.length > 2) F.push(l.fCold(name(g[g.length - 1].id), num(g[g.length - 1].avg, lang)));

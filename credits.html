@@ -6,5 +6,5 @@
 <script type="module">
 const [P, C] = await Promise.all(['people', 'credits'].map(f => fetch(`data/${f}.json`).then(r => r.json())));
 const link = (t, u) => { if (!/^https?:\/\//.test(u || '')) return document.createTextNode(t || ''); const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t; return a; };
-document.getElementById('l').append(...P.slice().sort((a, b) => a.name.localeCompare(b.name, 'sk')).map(p => { const c = C[p.id] || {}, li = document.createElement('li'), b = document.createElement('b'); b.textContent = p.name; li.append(b, `${c.author || 'neznámy autor'}, `, link(c.license || 'licencia', c.licenseUrl), ', ', link('zdroj', c.source)); return li; }));
+document.getElementById('l').append(...P.slice().sort((a, b) => a.name.localeCompare(b.name, 'sk')).map(p => { const li = document.createElement('li'), b = document.createElement('b'), im = p.imgs || [p.img]; b.textContent = p.name; li.append(b); im.forEach((u, i) => { const c = C[u.split('/').pop().replace(/\.webp$/, '')] || C[p.id] || {}; li.append(i ? '; ' : '', im.length > 1 ? `${i + 1}. ` : '', `${c.author || 'neznámy autor'}, `, link(c.license || 'licencia', c.licenseUrl), ', ', link('zdroj', c.source)); }); return li; }));
 </script></body></html>

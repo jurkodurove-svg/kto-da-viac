@@ -18,7 +18,7 @@ test('kto nehlasoval, pije tiež; offline a pauza nie', () => {
 test('nikto nehlasoval: nespadne', () => { const g = mk(3); round(g, []); alive(g); g.adv(19000); assert.equal(g.s.ph, 'result'); assert.equal(g.s.cur.avg, null); g.stats(); g.pub(); assert.equal(g.s.hist.length, 0); });
 test('zhoda: pijú všetci', () => { const g = mk(3); round(g, [6, 6, 6]); g.adv(5000); assert.equal(g.s.cur.drink.length, 3); assert.ok(g.s.cur.same); });
 test('hlas sa dá zmeniť do kladivka, zlé hlasy sa ignorujú', () => {
-  const g = mk(2); round(g, [3]); g.handle('user0', { t: 'vote', r: g.s.r, v: 8 }); for (const v of [11, -1, 2.5, '9', null, NaN]) g.handle('user1', { t: 'vote', r: g.s.r, v }); g.handle('user1', { t: 'vote', r: g.s.r - 1, v: 9 });
+  const g = mk(2); round(g, [3]); g.handle('user0', { t: 'vote', r: g.s.r, v: 8 }); for (const v of [12, -1, 2.5, '9', null, NaN]) g.handle('user1', { t: 'vote', r: g.s.r, v }); g.handle('user1', { t: 'vote', r: g.s.r - 1, v: 9 });
   assert.deepEqual(g.s.cur.votes, { user0: 8 }); g.next(); g.adv(T.lateVote - 200); g.handle('user1', { t: 'vote', r: g.s.r, v: 4 }); assert.equal(g.s.cur.votes.user1, 4); g.adv(400); g.handle('user1', { t: 'vote', r: g.s.r, v: 10 }); assert.equal(g.s.cur.votes.user1, 4);
 });
 test('len ten s kladivkom ovláda hru; odovzdanie a odchod', () => {
@@ -44,4 +44,14 @@ test('uložená hra prežije, keď z databázy zmizne práve ukázaný človek',
     const h = new Game({ people: people.filter(p => p.id !== gone), saved, now: () => 2e6 });
     assert.ok(h.stats().stars.every(x => h.byId.has(x.id)), 'obľúbenci bez zmiznutého'); if (mid) h.leaveMidnight(); assert.equal(h.s.ph, 'lobby'); assert.equal(h.stats().generous.length, 3); h.pub(); h.next(); assert.equal(h.s.ph, 'look'); assert.ok(h.byId.has(h.s.cur.id));
   }
+});
+test('superlike 11: raz za 20 kôl, pije, zmena hlasu ho neminie', async () => {
+  const { SUPER_EVERY } = await import('../js/game.js'); assert.equal(SUPER_EVERY, 20);
+  const g = mk(3); g.s.set.water = false; round(g, [11, 9, 4]); assert.equal(g.s.cur.votes.user0, 11); g.adv(T.allIn + T.gavel + 400);
+  assert.equal(g.s.ph, 'result'); assert.deepEqual(g.s.cur.drink, ['user0']); assert.deepEqual(g.s.cur.sup, ['user0']); assert.equal(g.pub().pl.find(p => p[0] === 'user0')[6], 20); assert.equal(g.pub().pl.find(p => p[0] === 'user1')[6], 0);
+  round(g, [11, 11]); assert.equal(g.s.cur.votes.user0, undefined, 'druhý superlike hneď nejde'); assert.equal(g.s.cur.votes.user1, 11);
+  g.handle('user1', { t: 'vote', r: g.s.r, v: 6, n: Date.now() }); g.adv(T.allIn + T.gavel + DEFAULTS.time * 1000); assert.equal(g.pub().pl.find(p => p[0] === 'user1')[6], 0, 'zmenený hlas superlike neminie');
+  for (let i = 0; i < SUPER_EVERY - 2; i++) { round(g, [1, 2, 3]); g.adv(T.allIn + T.gavel + 400); }
+  round(g, [11]); assert.equal(g.s.cur.votes.user0, 11, 'po 20 kolách znova'); g.handle('user2', { t: 'vote', r: g.s.r, v: 12 }); assert.equal(g.s.cur.votes.user2, undefined);
+  g.restart(); assert.equal(g.pub().pl.find(p => p[0] === 'user0')[6], 0);
 });

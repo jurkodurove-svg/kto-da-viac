@@ -4,6 +4,7 @@ export const OPTIONS = { who: ['mix', 'F', 'M'], where: ['mix', 'home', 'world']
 export const T = { look: 3600, gavel: 3000, lateVote: 700, allIn: 700, autoNext: 14000, offline: 35000, bossLost: 90000, water: 15000, midnightLead: 60000 };
 export const WATER_EVERY = 12;
 export const MAX_PLAYERS = 30;
+export const SUPER_EVERY = 20; // superlike = 11, raz za 20 kôl
 export const MYSTERY = ['low', 'far', 'near', 'twins', 'even', 'odd', 'gift'];
 
 // Koľko trvá otáčanie tabuliek na TV. Mobil prezradí výsledok až potom.
@@ -59,6 +60,8 @@ export class Game {
   online(p) { return this.now() - p.seen < T.offline; }
   playing(p) { return !p.gone && !p.away && this.online(p); }
   get active() { return this.list.filter(p => this.playing(p)); }
+  // O koľko kôl môže hráč znova dať superlike (0 = môže teraz).
+  slIn(p) { return p.sl == null ? 0 : Math.max(0, SUPER_EVERY - (this.s.r - p.sl)); }
 
   handle(pid, m) {
     if (typeof pid !== 'string' || !/^[\w-]{4,40}$/.test(pid) || !m || typeof m !== 'object') return;
@@ -77,7 +80,7 @@ export class Game {
     switch (m.t) {
       case 'vote': {
         const inTime = s.ph === 'vote' || (s.ph === 'gavel' && this.now() - s.cur.gavelAt < T.lateVote);
-        if (!inTime || m.r !== s.r || !Number.isInteger(m.v) || m.v < 0 || m.v > 10) return;
+        if (!inTime || m.r !== s.r || !Number.isInteger(m.v) || m.v < 0 || m.v > 11 || (m.v === 11 && this.slIn(p) > 0)) return;
         const n = +m.n || 0; if (n < (s.cur.vn[pid] || 0)) return; s.cur.vn[pid] = n; // oneskorený starší hlas neprepíše novší
         p.away = false; s.cur.votes[pid] = m.v; return this.mark();
       }
@@ -131,7 +134,8 @@ export class Game {
     const lucky = c.same ? ids : drinkers(c.rule, votes);
     c.asleep = this.active.filter(p => !(p.id in votes)).map(p => p.id); // kto nehlasoval, pije tiež
     c.drink = [...lucky, ...c.asleep]; c.avg = vals.length ? mean(vals) : null;
-    for (const i of ids) { const p = s.players[i]; p.votes++; p.sum += votes[i]; }
+    for (const i of ids) { const p = s.players[i]; p.votes++; p.sum += votes[i]; if (votes[i] === 11) p.sl = s.r; }
+    c.sup = ids.filter(i => votes[i] === 11);
     if (c.rule !== 'gift' || c.same) for (const i of c.drink) s.players[i].drinks++;
     else for (const i of c.asleep) s.players[i].drinks++;
     if (ids.length) s.hist.push({ id: c.id, v: votes, avg: c.avg });
@@ -141,7 +145,7 @@ export class Game {
   finish() { if (this.s.hist.length) this.go('final'); }
   toMidnight() { const s = this.s; s.back = s.ph; s.zero = this.midnightAt; s.didMidnight = true; this.go('midnight'); }
   leaveMidnight() { const b = this.s.back; if (['look', 'vote', 'gavel'].includes(b)) this.look(); else this.go(b || 'lobby'); }
-  restart() { const s = this.s; for (const p of Object.values(s.players)) { p.votes = p.sum = p.drinks = 0; if (p.gone) delete s.players[p.id]; } Object.assign(s, { r: 0, cur: null, hist: [], sinceMystery: 0, sinceWater: 0 }); this.go('lobby'); }
+  restart() { const s = this.s; for (const p of Object.values(s.players)) { p.votes = p.sum = p.drinks = 0; delete p.sl; if (p.gone) delete s.players[p.id]; } Object.assign(s, { r: 0, cur: null, hist: [], sinceMystery: 0, sinceWater: 0 }); this.go('lobby'); }
 
   tick() {
     const s = this.s, t = this.now();
@@ -175,9 +179,9 @@ export class Game {
   pub() {
     const s = this.s, c = s.cur, person = c && this.byId.get(c.id), t = this.now(), inRound = ['look', 'vote', 'gavel', 'result'].includes(s.ph);
     const o = { ph: s.ph, r: s.r, boss: s.boss, set: s.set, left: s.until ? Math.max(0, s.until - t) : 0, total: s.total || 0,
-      pl: this.list.map(p => [p.id, p.name, p.av, (c && s.ph !== 'result' && p.id in c.votes ? 1 : 0) | (p.away ? 2 : 0) | (this.online(p) ? 0 : 4), p.votes ? +(p.sum / p.votes).toFixed(1) : null, p.drinks]) };
+      pl: this.list.map(p => [p.id, p.name, p.av, (c && s.ph !== 'result' && p.id in c.votes ? 1 : 0) | (p.away ? 2 : 0) | (this.online(p) ? 0 : 4), p.votes ? +(p.sum / p.votes).toFixed(1) : null, p.drinks, this.slIn(p)]) };
     if (inRound && person) { o.who = person.name; o.my = c.mystery ? 1 : 0; }
-    if (s.ph === 'result') o.res = { rule: c.rule, v: c.votes, dr: c.drink, zz: c.asleep, same: c.same ? 1 : 0, avg: c.avg, wait: 700 + flipStep(Object.keys(c.votes).length + c.asleep.length) * (Object.keys(c.votes).length + c.asleep.length) + (c.mystery && !c.same ? 1900 : 0) };
+    if (s.ph === 'result') o.res = { rule: c.rule, v: c.votes, sup: c.sup || [], dr: c.drink, zz: c.asleep, same: c.same ? 1 : 0, avg: c.avg, wait: 700 + flipStep(Object.keys(c.votes).length + c.asleep.length) * (Object.keys(c.votes).length + c.asleep.length) + (c.mystery && !c.same ? 1900 : 0) };
     if (s.ph === 'midnight') o.zero = s.zero - t;
     if (s.ph === 'final') { const st = this.stats(); o.fin = { twins: st.twins, foes: st.foes, rebel: st.rebel?.id || null }; }
     return o;

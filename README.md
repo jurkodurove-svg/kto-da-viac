@@ -7,8 +7,12 @@ Silvestrovská hra na telku a mobily. Na telke sa ukáže známa tvár, každý 
 1. Na počítači pripojenom k telke otvor hlavnú stránku a klikni na ňu, tým sa zapne zvuk. Tlačidlo vľavo zapne celú obrazovku.
 2. Hostia naskenujú QR kód, napíšu meno a vyberú si bojovníka.
 3. Prvý prihlásený má joystick: spúšťa kolá, mení nastavenia a môže joystick odovzdať. Pomôže aj medzerník na počítači.
+4. Raz za 20 kôl môže každý dať **superlike 11**. Kto ho dá, ten skoro určite pije.
+5. Tvár, o ktorej nechcete hlasovať, preskočí ten s joystickom (tlačidlo na mobile) alebo kláves `X` na telke.
 
-Na telke: `medzerník` ďalej, `S` nastavenia, `Esc` zavrie nastavenia. V úvode sa hráč vyhodí dvojitým ťuknutím na jeho meno. Nechaj stránku na telke otvorenú a viditeľnú.
+Každá osoba má až 4 fotky z rôznych rokov, na telke sa striedajú každé 4 sekundy. Telka si pamätá, koho už ukázala, a neopakuje ho, kým sa neminú všetci.
+
+Na telke: `medzerník` ďalej, `X` preskočiť tvár, `S` nastavenia, `Esc` zavrie nastavenia. V úvode sa hráč vyhodí dvojitým ťuknutím na jeho meno. Nechaj stránku na telke otvorenú a viditeľnú.
 
 ## Pred párty
 

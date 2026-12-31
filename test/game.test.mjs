@@ -81,3 +81,16 @@ test('hádacie kolo: preskočenie tváre ho nezruší, hodnotiaci sa strieda, od
   const order = []; for (let k = 0; k < 6; k++) { g.s.ph = 'result'; g.s.r = 15 + k * 8; alive(g); g.next(); assert.equal(g.s.cur.rule, 'guess'); order.push(g.s.cur.guess); }
   assert.ok(order.every((x, i) => i === 0 || x !== order[i - 1]), 'ten istý hodnotiaci nejde dvakrát po sebe: ' + order);
 });
+test('typ hráča: ženy alebo muži, naši alebo svet, povolanie, obľúbenec', async () => {
+  const { catOf } = await import('../js/game.js');
+  assert.equal(catOf('herečka a speváčka'), 'act'); assert.equal(catOf('speváčka a herečka'), 'music'); assert.equal(catOf('bývalá tenistka'), 'sport'); assert.equal(catOf('modelka a moderátorka'), 'model'); assert.equal(catOf('DJ'), 'music'); assert.equal(catOf('celebrita'), 'tv');
+  const ppl = [{ id: 'a', name: 'Herečka Svet', g: 'F', r: 'world', sk: 'herečka' }, { id: 'b', name: 'Herečka Svet 2', g: 'F', r: 'world', sk: 'herečka' }, { id: 'c', name: 'Speváčka Naša', g: 'F', r: 'sk', sk: 'speváčka' }, { id: 'd', name: 'Herec Náš', g: 'M', r: 'cz', sk: 'herec' }, { id: 'e', name: 'Futbalista', g: 'M', r: 'world', sk: 'futbalista' }, { id: 'f', name: 'Speváčka Naša 2', g: 'F', r: 'sk', sk: 'speváčka' }];
+  let t = 1e6; const g = new Game({ people: ppl, code: 'AAAAA', now: () => t, rnd: Math.random });
+  g.handle('user0', { t: 'join', name: 'Matej', av: 'medved' }); g.handle('user1', { t: 'join', name: 'Jana', av: 'medved' });
+  const votes = { a: [10, 3], b: [9, 4], c: [6, 9], d: [2, 8], e: [1, 7], f: [5, 9] };
+  g.s.hist = Object.entries(votes).map(([id, [x, y]]) => ({ id, v: { user0: x, user1: y }, avg: (x + y) / 2 }));
+  const ty = g.types(); assert.equal(ty.user0.cat, 'act'); assert.equal(ty.user0.sex, 'F'); assert.equal(ty.user0.from, 'w'); assert.equal(ty.user0.top, 'a'); assert.equal(ty.user0.low, 'e'); assert.equal(ty.user0.F, 7.5); assert.equal(ty.user0.M, 1.5);
+  assert.equal(ty.user1.cat, 'music'); assert.equal(ty.user1.from, 'h'); assert.equal(ty.user1.top, 'f');
+  g.s.ph = 'final'; const fin = g.pub().fin; assert.equal(fin.ty.user0.top, 'Herečka Svet'); assert.equal(fin.ty.user0.low, 'Futbalista');
+  g.s.hist = g.s.hist.slice(0, 3); assert.deepEqual(g.types(), {}, 'pri menej ako 4 hlasoch typ nie je');
+});

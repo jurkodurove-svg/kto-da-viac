@@ -1,6 +1,6 @@
-import { joinRoom, normalizeCode } from './net.js?v=20261231g';
-import { STR, num } from './i18n.js?v=20261231g';
-import { $, $$, h, loadAvatars, AV, av, avImg, fImg, ico, timer, fit, settings, keepAwake } from './ui.js?v=20261231g';
+import { joinRoom, normalizeCode } from './net.js?v=20261231h';
+import { STR, num } from './i18n.js?v=20261231h';
+import { $, $$, h, loadAvatars, AV, av, avImg, fImg, ico, timer, fit, settings, keepAwake } from './ui.js?v=20261231h';
 
 const app = $('#app'), Q = new URLSearchParams(location.search), ns = Q.get('p') || ''; // ?p=1 dovolí skúšať viac hráčov v jednom prehliadači
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k + ns)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k + ns, JSON.stringify(v)); } catch { } } };
@@ -68,7 +68,7 @@ function draw() {
       if (show('g' + st.r + i, i % 2 ? 'on-lemon' : 'on-red', top(), h('div.mid', h('h1.T', l.beats[i]), h('div.cn.o', String(i + 1)), h('p.vs', my.v == null ? l.noBid : guesser() ? l.gsTip + ' ' + my.v : l.yourBid(my.v))))) buzz(40); return; }
     case 'water': return show('water' + sfxKey, 'on-sky', top(), h('div.mid', art('voda'), h('h1.T', l.waterYou), h('p', l.waterYouSub)), B ? h('div.foot', go(l.waterDone)) : '');
     case 'midnight': { const left = Math.ceil((st.zero - (Date.now() - at)) / 1000); if (left > 0) { show('mid' + sfxKey, 'on-navy', h('div.mid', h('p.vs', l.left10), h('h1.T', { id: 'mc' }, ''))); $('#mc').textContent = left; return; } if (show('ny' + sfxKey, 'on-navy', h('div.mid', h('h1.T', l.happy), fig(1)), B ? h('div.foot', go(l.keepPlaying)) : '')) { app.classList.add('ny'); buzz([200, 100, 200, 100, 600]); } return; }
-    case 'final': { const tw = st.fin?.twins, o = tw && (tw.a === pid ? tw.b : tw.b === pid ? tw.a : null); return show('final' + sfxKey, 'on-teal', top(), h('div.mid', h('h1.l.T', l.finalTitle), h('div.recap', fImg(r[2], r[5] > 0), h('div.nm2', r[1]), h('dl', h('dt', l.myAvg), h('dd', r[4] == null ? '0' : num(r[4], lang)), h('dt', l.myDrinks), h('dd', String(r[5])), o ? [h('dt', `${l.aTwins}: ${who(o)?.[1] || ''}`), h('dd', tw.match + ' %')] : ''))), B ? h('div.foot', go(l.keepPlaying)) : ''); }
+    case 'final': { const ty = st.fin?.ty?.[pid], tw = st.fin?.twins, o = tw && (tw.a === pid ? tw.b : tw.b === pid ? tw.a : null); return show('final' + sfxKey, 'on-teal', top(), h('div.mid', h('h1.l.T', l.finalTitle), h('div.recap', fImg(r[2], r[5] > 0), h('div.nm2', r[1]), h('dl', h('dt', l.myAvg), h('dd', r[4] == null ? '0' : num(r[4], lang)), h('dt', l.myDrinks), h('dd', String(r[5])), o ? [h('dt', `${l.aTwins}: ${who(o)?.[1] || ''}`), h('dd', tw.match + ' %')] : ''), ty ? h('div.typ', h('div.t', l.yourType), h('div.v.T', l.typeOf(ty)), h('p', `${l.tTop}: ${ty.top} ${ty.tv}`), ty.low ? h('p', `${l.tLow}: ${ty.low} ${ty.lv}`) : '') : '')), B ? h('div.foot', go(l.keepPlaying)) : ''); }
   }
 }
 /* ---------- menu ---------- */
